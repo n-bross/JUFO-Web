@@ -34,49 +34,99 @@ const seedPosts: Post[] = [
   },
 ];
 
-const hasWindow = typeof window !== 'undefined';
+/** Route-safe slug: lowercase letters, digits and single hyphens. */
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+const isNullableString = (value: unknown) => value === null || typeof value === 'string';
+
+function isPost(value: unknown): value is Post {
+  if (typeof value !== 'object' || value === null) return false;
+  const p = value as Record<string, unknown>;
+  return (
+    ['id', 'title', 'slug', 'excerpt', 'content', 'cover_image', 'author', 'created_at', 'updated_at'].every(
+      (key) => typeof p[key] === 'string'
+    ) &&
+    isNullableString(p.published_at) &&
+    (p.status === 'draft' || p.status === 'published')
+  );
+}
+
+function getStorage(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null; // access can throw when storage is blocked
+  }
+}
+
+/**
+ * Reads posts without side effects (safe during render). Missing, blocked or malformed
+ * storage falls back to the seed posts; invalid entries are skipped.
+ */
 export function getPosts(): Post[] {
-  if (!hasWindow) return seedPosts;
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(seedPosts));
+  let raw: string | null;
+  try {
+    raw = getStorage()?.getItem(STORAGE_KEY) ?? null;
+  } catch {
     return seedPosts;
   }
+  if (!raw) return seedPosts;
 
   try {
-    return JSON.parse(raw) as Post[];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isPost) : seedPosts;
   } catch {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(seedPosts));
     return seedPosts;
   }
 }
 
-function savePosts(posts: Post[]) {
-  if (!hasWindow) return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
-}
+export type SaveResult = { ok: true } | { ok: false; error: string };
 
-export function upsertPost(post: Post) {
+/** Validates and stores a post. Never throws; returns a German error message on failure. */
+export function upsertPost(post: Post): SaveResult {
+  if (!SLUG_PATTERN.test(post.slug)) {
+    return { ok: false, error: 'Der Slug darf nur Kleinbuchstaben, Ziffern und einzelne Bindestriche enthalten.' };
+  }
+
   const posts = getPosts();
-  const exists = posts.find((p) => p.id === post.id);
+  if (posts.some((p) => p.slug === post.slug && p.id !== post.id)) {
+    return { ok: false, error: `Der Slug „${post.slug}“ wird bereits von einem anderen Beitrag verwendet.` };
+  }
+
+  const exists = posts.some((p) => p.id === post.id);
   const next = exists ? posts.map((p) => (p.id === post.id ? post : p)) : [post, ...posts];
-  savePosts(next);
+
+  const storage = getStorage();
+  if (!storage) return { ok: false, error: 'Der Browser-Speicher ist nicht verfügbar. Änderungen wurden nicht gespeichert.' };
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(next));
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Speichern fehlgeschlagen (Browser-Speicher voll oder blockiert).' };
+  }
 }
 
 export function getPostBySlug(slug: string) {
   return getPosts().find((post) => post.slug === slug);
 }
 
-export function getLatestPublishedPosts(limit = 3) {
-  return getPosts()
-    .filter((post) => post.status === 'published' && post.published_at)
-    .sort((a, b) => new Date(b.published_at ?? 0).getTime() - new Date(a.published_at ?? 0).getTime())
-    .slice(0, limit);
+/** Parsed publication date, or null when missing or invalid. */
+export function getPublishedDate(post: Post): Date | null {
+  if (!post.published_at) return null;
+  const date = new Date(post.published_at);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function formatPublishedDate(post: Post): string | null {
+  return getPublishedDate(post)?.toLocaleDateString('de-DE') ?? null;
 }
 
 export function getPublishedPosts() {
   return getPosts()
-    .filter((post) => post.status === 'published' && post.published_at)
-    .sort((a, b) => new Date(b.published_at ?? 0).getTime() - new Date(a.published_at ?? 0).getTime());
+    .filter((post) => post.status === 'published' && getPublishedDate(post) !== null)
+    .sort((a, b) => getPublishedDate(b)!.getTime() - getPublishedDate(a)!.getTime());
+}
+
+export function getLatestPublishedPosts(limit = 3) {
+  return getPublishedPosts().slice(0, limit);
 }

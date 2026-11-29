@@ -1,14 +1,17 @@
 import { Link } from 'react-router-dom';
 import SimplePage from './SimplePage';
+import { events, formatDate, getUpcomingEvents } from '@/data/events';
+import { contact } from '@/data/organization';
+import { ROUTES } from '@/lib/routes';
 
 export function ImpressumPage() {
   return (
     <SimplePage
       title="Impressum"
-      intro="Angaben gemäß § 5 TMG für das Jugendforum Grafing."
+      intro="Angaben gemäß § 5 DDG für das Jugendforum Grafing."
       sections={[
         { title: 'Anbieter', content: <p>Jugendforum Grafing, Rathausplatz 1, 85567 Grafing b. München.</p> },
-        { title: 'Kontakt', content: <p>E-Mail: info@jufo-grafing.de · Instagram: @jufo.grafing</p> },
+        { title: 'Kontakt', content: <p>E-Mail: {contact.email} · Instagram: @{contact.instagramHandle}</p> },
         { title: 'Verantwortlich für Inhalte', content: <p>Vorstand Jugendforum Grafing.</p> },
       ]}
     />
@@ -49,7 +52,7 @@ export function FAQPage() {
       title="FAQ"
       intro="Die häufigsten Fragen rund um das Jugendforum."
       sections={[
-        { title: 'Wie kann ich mitmachen?', content: <p>Über die Seite <Link className="underline" to="/mitmachen">Mitmachen</Link> oder per DM auf Instagram.</p> },
+        { title: 'Wie kann ich mitmachen?', content: <p>Über die Seite <Link className="underline" to={ROUTES.mitmachen}>Mitmachen</Link> oder per DM auf Instagram.</p> },
         { title: 'Kostet Mitmachen etwas?', content: <p>Nein, die Teilnahme ist kostenlos.</p> },
         { title: 'Wer darf teilnehmen?', content: <p>Alle jungen Menschen aus Grafing und Umgebung.</p> },
       ]}
@@ -58,12 +61,32 @@ export function FAQPage() {
 }
 
 export function TerminePage() {
+  const upcoming = getUpcomingEvents(events);
+
   return (
     <SimplePage
       title="Termine & Kalender"
       intro="Alle anstehenden Treffen, Aktionen und Deadlines im Überblick."
       sections={[
-        { title: 'Nächste Termine', content: <p>Monatliches Plenum, AG-Treffen und Projekt-Workshops.</p> },
+        {
+          title: 'Nächste Termine',
+          content:
+            upcoming.length > 0 ? (
+              <ul className="list-disc pl-5 space-y-1">
+                {upcoming.map((event) => (
+                  <li key={event.id}>
+                    {formatDate(event.date)}, {event.time} Uhr: {event.title} ({event.location})
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>
+                Aktuell sind keine Termine veröffentlicht. Alle Aktionen findest du unter{' '}
+                <Link className="underline" to={ROUTES.aktionen}>Aktionen</Link>.
+              </p>
+            ),
+        },
+        { title: 'Regelmäßige Treffen', content: <p>Monatliches Plenum, AG-Treffen und Projekt-Workshops.</p> },
         { title: 'Kalender-Abo', content: <p>iCal-Link folgt. Bis dahin veröffentlichen wir Termine zusätzlich auf Instagram.</p> },
       ]}
     />
@@ -121,7 +144,7 @@ export function ContentRoadmapPage() {
             <ul className="list-disc pl-5 space-y-1">
               <li>Impressum, Datenschutz, Barrierefreiheitserklärung</li>
               <li>Grundlegende FAQ (Organisation, Teilnahme, Kontaktwege)</li>
-              <li>Rechtelinks und feste Kontaktinfos im Footer</li>
+              <li>Links zu Rechtstexten und feste Kontaktinfos im Footer</li>
             </ul>
           ),
         },

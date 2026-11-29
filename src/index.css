@@ -42,34 +42,42 @@ body {
   50% { transform: translateY(-10px); }
 }
 
-.brand-watermark {
-  position: absolute;
-  top: var(--brand-watermark-top);
-  right: var(--brand-watermark-right);
-  width: var(--brand-watermark-size);
-  height: var(--brand-watermark-size);
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  opacity: var(--brand-watermark-opacity);
-  pointer-events: none;
-  z-index: 0;
-}
-
-@media (max-width: 768px) {
+/*
+ * Component defaults live in a layer so Tailwind utilities (top-*, right-*,
+ * absolute, -z-10 …) passed by callers can still override them.
+ */
+@layer components {
   .brand-watermark {
-    width: var(--brand-watermark-mobile-size);
-    height: var(--brand-watermark-mobile-size);
-    opacity: 0.035;
+    position: absolute;
+    top: var(--brand-watermark-top);
+    right: var(--brand-watermark-right);
+    width: var(--brand-watermark-size);
+    height: var(--brand-watermark-size);
+    /* Mask + currentColor lets the tone (text-black / text-white) colour the mark. */
+    background-color: currentColor;
+    -webkit-mask: url('./assets/images/jufo-bear-watermark.svg') center / contain no-repeat;
+    mask: url('./assets/images/jufo-bear-watermark.svg') center / contain no-repeat;
+    opacity: var(--brand-watermark-opacity);
+    pointer-events: none;
+    z-index: 0;
   }
-}
 
-.section-with-watermark {
-  position: relative;
-  isolation: isolate;
-}
+  @media (max-width: 768px) {
+    .brand-watermark {
+      width: var(--brand-watermark-mobile-size);
+      height: var(--brand-watermark-mobile-size);
+      opacity: 0.035;
+    }
+  }
 
-.section-with-watermark > *:not(.brand-watermark) {
-  position: relative;
-  z-index: 1;
+  .section-with-watermark {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Lift content above the watermark without touching absolutely positioned decorations. */
+  .section-with-watermark > *:not(.brand-watermark) {
+    position: relative;
+    z-index: 1;
+  }
 }

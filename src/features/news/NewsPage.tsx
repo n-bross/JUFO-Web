@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { getPublishedPosts } from '@/data/posts';
+import { formatPublishedDate, getPublishedPosts } from '@/data/posts';
+import { newsDetailPath } from '@/lib/routes';
 
 export default function NewsPage() {
   const posts = getPublishedPosts();
@@ -15,11 +16,11 @@ export default function NewsPage() {
             {post.cover_image && <img src={post.cover_image} alt={post.title} className="w-full h-56 object-cover" />}
             <div className="p-6">
               <p className="text-xs uppercase tracking-wider text-black/50 mb-2">
-                {new Date(post.published_at ?? '').toLocaleDateString('de-DE')} · {post.author}
+                {formatPublishedDate(post)} · {post.author}
               </p>
               <h2 className="text-2xl font-extrabold mb-2">{post.title}</h2>
               <p className="text-black/70 mb-4">{post.excerpt}</p>
-              <Link className="font-bold underline" to={`/news/${post.slug}`}>Zum Beitrag</Link>
+              <Link className="font-bold underline" to={newsDetailPath(post.slug)}>Zum Beitrag</Link>
             </div>
           </article>
         ))}

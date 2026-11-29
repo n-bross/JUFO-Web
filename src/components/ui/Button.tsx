@@ -39,16 +39,43 @@ const buttonVariants = cva(
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
+  /** Render the single child (e.g. a router Link) with button styling instead of a <button>. */
   asChild?: boolean;
 }
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
+/**
+ * The ref points to a <button>, or to the slotted child element when `asChild` is set,
+ * so it is typed as HTMLElement.
+ */
+const Button = React.forwardRef<HTMLElement, ButtonProps>(
+  ({ className, variant, size, asChild = false, type, disabled, onClick, ...props }, ref) => {
+    const classes = cn(buttonVariants({ variant, size, className }));
+
+    if (asChild) {
+      // Links have no native disabled state: block activation and expose it to assistive tech.
+      const handleClick = disabled
+        ? (event: React.MouseEvent<HTMLElement>) => event.preventDefault()
+        : (onClick as React.MouseEventHandler<HTMLElement> | undefined);
+      return (
+        <Slot
+          ref={ref}
+          className={cn(classes, disabled && "pointer-events-none opacity-50")}
+          aria-disabled={disabled || undefined}
+          tabIndex={disabled ? -1 : undefined}
+          onClick={handleClick}
+          {...(props as React.HTMLAttributes<HTMLElement>)}
+        />
+      );
+    }
+
     return (
-      <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
-        ref={ref}
+      <button
+        ref={ref as React.Ref<HTMLButtonElement>}
+        // Default to a plain button so it never submits an enclosing form by accident.
+        type={type ?? "button"}
+        disabled={disabled}
+        onClick={onClick}
+        className={classes}
         {...props}
       />
     );

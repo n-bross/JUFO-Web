@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Lightbulb, Vote, Users, Megaphone } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { organization } from '@/data/organization';
+import { ROUTES } from '@/lib/routes';
 
 const values = [
   {
@@ -27,7 +29,7 @@ const values = [
 ];
 
 const timeline = [
-  { year: '2018', event: 'Gründung des Jugendforums Grafing auf Initiative der Stadtjugendpflege.' },
+  { year: String(organization.foundingYear), event: 'Gründung des Jugendforums Grafing auf Initiative der Stadtjugendpflege.' },
   { year: '2019', event: 'Erste eigenständige Jugendnacht mit über 100 Teilnehmerinnen und Teilnehmern.' },
   { year: '2021', event: 'Beteiligung am Stadtentwicklungsplan: Jufo-Ideen fließen offiziell ein.' },
   { year: '2023', event: 'Neugestaltung des Skaterparks – ein Jufo-Projekt wird Wirklichkeit.' },
@@ -84,7 +86,7 @@ export default function UeberUnsPage() {
               besser macht, interessiert uns.
             </p>
             <Button asChild variant="accent">
-              <Link to="/mitmachen">
+              <Link to={ROUTES.mitmachen}>
                 Werde Teil des Jufo <ArrowRight className="ml-2 w-4 h-4" />
               </Link>
             </Button>
@@ -100,12 +102,12 @@ export default function UeberUnsPage() {
             <div className="rounded-[2rem] overflow-hidden border-2 border-black shadow-[6px_6px_0_#000] h-72 md:h-80">
               <img
                 src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=800&q=80"
-                alt="Jugendforum Treffen"
+                alt=""
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="absolute -bottom-4 -left-4 bg-brand-lilac rounded-[1rem] border-2 border-black shadow-[4px_4px_0_#000] px-5 py-3">
-              <p className="text-sm font-extrabold">Aktiv seit 2018</p>
+              <p className="text-sm font-extrabold">Aktiv seit {organization.foundingYear}</p>
               <p className="text-xs text-black/60">in Grafing, Bayern</p>
             </div>
           </motion.div>
@@ -173,7 +175,7 @@ export default function UeberUnsPage() {
               >
                 <div className="absolute -left-[2.55rem] top-0 w-5 h-5 bg-brand-yellow rounded-full border-2 border-black" />
                 <div className="bg-white rounded-[1rem] border-2 border-black shadow-[3px_3px_0_#000] p-5">
-                  <span className="text-xs font-extrabold text-brand-black/40 uppercase tracking-wider">{item.year}</span>
+                  <span className="text-xs font-extrabold text-black/70 uppercase tracking-wider">{item.year}</span>
                   <p className="mt-1 font-semibold text-sm leading-relaxed">{item.event}</p>
                 </div>
               </motion.div>
@@ -211,7 +213,7 @@ export default function UeberUnsPage() {
               ))}
             </div>
             <Button asChild variant="accent" size="lg" className="mt-4">
-              <Link to="/mitmachen">
+              <Link to={ROUTES.mitmachen}>
                 Jetzt mitmachen <ArrowRight className="ml-2 w-5 h-5" />
               </Link>
             </Button>
