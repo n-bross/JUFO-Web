@@ -1,16 +1,23 @@
-import { createHash, randomUUID } from 'node:crypto';
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
-import type { ApplicationInput, ApplicationRecord, ApplicationStatus } from '../types/application';
+import { membership } from '../data/organization';
+import type { ApplicationInput } from '../types/application';
 
-const APPLICATION_FILE = path.join(process.cwd(), '.data', 'applications.json');
+/** Shared validation for membership applications (used by `api/applications.ts`). */
+
+export const applicationLimits = {
+  name: { min: 2, max: 80 },
+  email: { max: 255 },
+  wohnort: { min: 2, max: 120 },
+  motivation: { min: 20, max: 4000 },
+} as const;
 
 type ValidationResult =
   | { success: true; data: ApplicationInput }
   | { success: false; errors: string[] };
 
-const isNonEmptyString = (value: unknown, min = 1, max = 2000): value is string =>
+const isStringInRange = (value: unknown, min: number, max: number): value is string =>
   typeof value === 'string' && value.trim().length >= min && value.trim().length <= max;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const validateApplicationPayload = (payload: unknown): ValidationResult => {
   const errors: string[] = [];
@@ -20,22 +27,32 @@ export const validateApplicationPayload = (payload: unknown): ValidationResult =
   }
 
   const data = payload as Record<string, unknown>;
+  // PostgreSQL TEXT cannot store NUL characters.
+  if (Object.values(data).some((value) => typeof value === 'string' && value.includes('\u0000'))) {
+    return { success: false, errors: ['Eingaben enthalten ungültige Zeichen.'] };
+  }
+  const { name, wohnort, motivation } = applicationLimits;
 
-  if (!isNonEmptyString(data.vorname, 2, 80)) errors.push('Vorname muss zwischen 2 und 80 Zeichen lang sein.');
-  if (!isNonEmptyString(data.nachname, 2, 80)) errors.push('Nachname muss zwischen 2 und 80 Zeichen lang sein.');
+  if (!isStringInRange(data.vorname, name.min, name.max)) errors.push(`Vorname muss zwischen ${name.min} und ${name.max} Zeichen lang sein.`);
+  if (!isStringInRange(data.nachname, name.min, name.max)) errors.push(`Nachname muss zwischen ${name.min} und ${name.max} Zeichen lang sein.`);
 
+  // Length first: keeps the regex away from oversized input.
   const email = typeof data.email === 'string' ? data.email.trim() : '';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) {
+  if (email.length > applicationLimits.email.max || !EMAIL_PATTERN.test(email)) {
     errors.push('E-Mail-Adresse ist ungültig.');
   }
 
-  const alter = typeof data.alter === 'string' ? Number.parseInt(data.alter, 10) : Number.NaN;
-  if (Number.isNaN(alter) || alter < 13 || alter > 25) {
-    errors.push('Alter muss zwischen 13 und 25 liegen.');
+  // Whole-string integer only: "18years" or "18.5" are rejected instead of truncated.
+  const alterRaw = typeof data.alter === 'string' ? data.alter.trim() : '';
+  const alter = /^\d{1,3}$/.test(alterRaw) ? Number(alterRaw) : Number.NaN;
+  if (Number.isNaN(alter) || alter < membership.minAge || alter > membership.maxAge) {
+    errors.push(`Alter muss zwischen ${membership.minAge} und ${membership.maxAge} liegen.`);
   }
 
-  if (!isNonEmptyString(data.wohnort, 2, 120)) errors.push('Wohnort muss zwischen 2 und 120 Zeichen lang sein.');
-  if (!isNonEmptyString(data.motivation, 20, 4000)) errors.push('Motivation muss mindestens 20 Zeichen enthalten.');
+  if (!isStringInRange(data.wohnort, wohnort.min, wohnort.max)) errors.push(`Wohnort muss zwischen ${wohnort.min} und ${wohnort.max} Zeichen lang sein.`);
+  if (!isStringInRange(data.motivation, motivation.min, motivation.max)) {
+    errors.push(`Motivation muss zwischen ${motivation.min} und ${motivation.max} Zeichen lang sein.`);
+  }
   if (data.consent !== true) errors.push('Datenschutzeinwilligung ist erforderlich.');
 
   if (errors.length > 0) return { success: false, errors };
@@ -52,52 +69,4 @@ export const validateApplicationPayload = (payload: unknown): ValidationResult =
       consent: true,
     },
   };
-};
-
-const ensureDataDir = async () => {
-  await fs.mkdir(path.dirname(APPLICATION_FILE), { recursive: true });
-};
-
-const readApplications = async (): Promise<ApplicationRecord[]> => {
-  try {
-    const raw = await fs.readFile(APPLICATION_FILE, 'utf-8');
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as ApplicationRecord[]) : [];
-  } catch {
-    return [];
-  }
-};
-
-const writeApplications = async (applications: ApplicationRecord[]) => {
-  await ensureDataDir();
-  await fs.writeFile(APPLICATION_FILE, JSON.stringify(applications, null, 2), 'utf-8');
-};
-
-export const createApplication = async (
-  input: ApplicationInput,
-  ipAddress: string,
-  status: ApplicationStatus = 'new'
-): Promise<ApplicationRecord> => {
-  const nowIso = new Date().toISOString();
-  const ip_hash = createHash('sha256').update(ipAddress || 'unknown').digest('hex');
-
-  const record: ApplicationRecord = {
-    id: randomUUID(),
-    created_at: nowIso,
-    consent_timestamp: nowIso,
-    ip_hash,
-    status,
-    ...input,
-  };
-
-  const applications = await readApplications();
-  applications.push(record);
-  await writeApplications(applications);
-
-  return record;
-};
-
-export const listApplications = async (status?: ApplicationStatus): Promise<ApplicationRecord[]> => {
-  const applications = await readApplications();
-  return status ? applications.filter((application) => application.status === status) : applications;
 };
