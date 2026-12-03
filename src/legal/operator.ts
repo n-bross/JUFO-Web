@@ -8,12 +8,12 @@
  * Jugendforum Grafing betrieben (kein Verein, kein Gewerbe, keine USt-ID).
  */
 export const operator = {
-  name: '{{IMPRESSUM_NAME}}',
-  strasse: '{{IMPRESSUM_STRASSE}}',
-  plzOrt: '{{IMPRESSUM_PLZ_ORT}}',
-  email: '{{IMPRESSUM_EMAIL}}',
+  name: 'Leon Nicolas Bross',
+  strasse: 'Pfarrer-Aigner-Straße 3',
+  plzOrt: '85567 Grafing',
+  email: 'nb@nbross.de',
   /** Optional. Auf `null` setzen, um die Telefonnummer überall auszublenden. */
-  telefon: '{{IMPRESSUM_TELEFON}}' as string | null,
+  telefon: null as string | null,
 };
 
 /**

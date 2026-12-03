@@ -59,6 +59,12 @@ const ensureApplicationsTable = async () => {
       consent BOOLEAN NOT NULL DEFAULT TRUE
     )
   `);
+  // Abwärtskompatibel: bestehende Tabellen bekommen die Spalten nachträglich (siehe db/migrations/004).
+  await getPool().query(`
+    ALTER TABLE applications
+      ADD COLUMN IF NOT EXISTS parental_consent_timestamp TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS status_changed_at TIMESTAMPTZ
+  `);
 };
 
 const createApplication = async (input: ApplicationInput, ipAddress: string, status: ApplicationStatus = 'new') => {
@@ -71,9 +77,10 @@ const createApplication = async (input: ApplicationInput, ipAddress: string, sta
   await getPool().query(
     `INSERT INTO applications (
        id, created_at, consent_timestamp, ip_hash, status,
-       vorname, nachname, email, alter, wohnort, motivation, consent
+       vorname, nachname, email, alter, wohnort, motivation, consent,
+       parental_consent_timestamp
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
     [
       id,
       nowIso,
@@ -87,6 +94,7 @@ const createApplication = async (input: ApplicationInput, ipAddress: string, sta
       input.wohnort,
       input.motivation,
       input.consent,
+      input.parentalConsent ? nowIso : null,
     ],
   );
 
@@ -98,7 +106,8 @@ const listApplications = async (status?: ApplicationStatus) => {
 
   const result = await getPool().query(
     `SELECT id, created_at, consent_timestamp, ip_hash, status,
-            vorname, nachname, email, alter, wohnort, motivation, consent
+            vorname, nachname, email, alter, wohnort, motivation, consent,
+            parental_consent_timestamp, status_changed_at
        FROM applications
       WHERE ($1::text IS NULL OR status = $1)
       ORDER BY created_at DESC`,

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle, Send, Star, Users, Calendar, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { BrandWatermark } from '@/components/ui/BrandWatermark';
+import { PARENTAL_CONSENT_AGE } from '@/types/application';
 
 const benefits = [
   { icon: <Star className="w-5 h-5" />, text: 'Mitgestaltung der Stadtpolitik in Grafing' },
@@ -20,6 +21,7 @@ type FormState = {
   wohnort: string;
   motivation: string;
   consent: boolean;
+  parentalConsent: boolean;
 };
 
 export default function MitmachenPage() {
@@ -31,7 +33,9 @@ export default function MitmachenPage() {
     wohnort: '',
     motivation: '',
     consent: false,
+    parentalConsent: false,
   });
+  const needsParentalConsent = form.alter !== '' && Number(form.alter) < PARENTAL_CONSENT_AGE;
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -57,7 +61,7 @@ export default function MitmachenPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, parentalConsent: needsParentalConsent && form.parentalConsent }),
       });
 
       const result = (await response.json()) as { message?: string; errors?: string[] };
@@ -279,6 +283,24 @@ export default function MitmachenPage() {
                       Du bist unter 16? Dann sprich bitte vorher mit deinen Eltern. *
                     </label>
                   </div>
+
+                  {needsParentalConsent ? (
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        name="parentalConsent"
+                        id="parentalConsent"
+                        required
+                        checked={form.parentalConsent}
+                        onChange={handleChange}
+                        className="mt-0.5 w-4 h-4 border-2 border-black rounded accent-brand-yellow"
+                      />
+                      <label htmlFor="parentalConsent" className="text-xs text-black/60 leading-relaxed">
+                        Meine Eltern bzw. Erziehungsberechtigten sind mit der Bewerbung und der Verarbeitung meiner Daten
+                        einverstanden. *
+                      </label>
+                    </div>
+                  ) : null}
 
 
                   {errorMessage ? (

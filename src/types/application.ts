@@ -10,7 +10,12 @@ export type ApplicationInput = {
   wohnort: string;
   motivation: string;
   consent: boolean;
+  /** Pflicht bei Alter unter 16 (Art. 8 DSGVO): Eltern bzw. Erziehungsberechtigte sind einverstanden. */
+  parentalConsent: boolean;
 };
+
+/** Ab diesem Alter ist keine Einverständniserklärung der Eltern nötig (Art. 8 DSGVO). */
+export const PARENTAL_CONSENT_AGE = 16;
 
 export type ApplicationRecord = ApplicationInput & {
   id: string;

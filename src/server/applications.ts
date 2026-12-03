@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { PARENTAL_CONSENT_AGE } from '../types/application';
 import type { ApplicationInput, ApplicationRecord, ApplicationStatus } from '../types/application';
 
 const APPLICATION_FILE = path.join(process.cwd(), '.data', 'applications.json');
@@ -38,6 +39,11 @@ export const validateApplicationPayload = (payload: unknown): ValidationResult =
   if (!isNonEmptyString(data.motivation, 20, 4000)) errors.push('Motivation muss mindestens 20 Zeichen enthalten.');
   if (data.consent !== true) errors.push('Datenschutzeinwilligung ist erforderlich.');
 
+  const needsParentalConsent = !Number.isNaN(alter) && alter < PARENTAL_CONSENT_AGE;
+  if (needsParentalConsent && data.parentalConsent !== true) {
+    errors.push('Unter 16 Jahren ist das Einverständnis deiner Eltern bzw. Erziehungsberechtigten erforderlich.');
+  }
+
   if (errors.length > 0) return { success: false, errors };
 
   return {
@@ -50,6 +56,7 @@ export const validateApplicationPayload = (payload: unknown): ValidationResult =
       wohnort: (data.wohnort as string).trim(),
       motivation: (data.motivation as string).trim(),
       consent: true,
+      parentalConsent: needsParentalConsent,
     },
   };
 };

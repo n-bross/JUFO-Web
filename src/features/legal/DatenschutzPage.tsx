@@ -100,8 +100,8 @@ export default function DatenschutzPage() {
                     .
                   </>,
                   <>
-                    <strong>Speicherdauer:</strong> Wir löschen deine Anfrage, sobald sie abschließend bearbeitet ist,
-                    spätestens nach 6 Monaten, sofern keine gesetzlichen Aufbewahrungspflichten entgegenstehen.
+                    <strong>Speicherdauer:</strong> Gespeicherte Anfragen werden 6 Monate nach Eingang automatisch
+                    gelöscht; auf Wunsch auch früher, sobald sie abschließend bearbeitet sind.
                   </>,
                 ]}
               />
@@ -115,8 +115,10 @@ export default function DatenschutzPage() {
               <p>
                 Über das Formular auf der Seite <Link className="underline underline-offset-4" to="/mitmachen">Mitmachen</Link>{' '}
                 kannst du dich für eine Mitarbeit im Jugendforum bewerben. Wir verarbeiten: Vorname, Nachname,
-                E-Mail-Adresse, Alter, Wohnort, deine Motivation, deine Einwilligung mit Zeitstempel sowie einen
-                SHA-256-Hashwert deiner IP-Adresse als Nachweis der Einwilligung und zum Schutz vor Missbrauch.
+                E-Mail-Adresse, Alter, Wohnort, deine Motivation, deine Einwilligung mit Zeitstempel, bei unter
+                16-Jährigen zusätzlich deine Bestätigung, dass deine Eltern bzw. Erziehungsberechtigten einverstanden sind
+                (mit Zeitstempel), sowie einen SHA-256-Hashwert deiner IP-Adresse als Nachweis der Einwilligung und zum
+                Schutz vor Missbrauch.
               </p>
               <List
                 items={[
@@ -133,9 +135,10 @@ export default function DatenschutzPage() {
                     Jugendforums haben nur die Personen Zugriff, die Bewerbungen bearbeiten.
                   </>,
                   <>
-                    <strong>Speicherdauer:</strong> Bei einer Absage bzw. wenn du nicht mitmachst, löschen wir deine Daten
-                    spätestens 6 Monate nach Abschluss des Verfahrens. Wenn du mitmachst, speichern wir sie für die Dauer deiner
-                    Mitwirkung und löschen sie spätestens 6 Monate nach deinem Ausscheiden.
+                    <strong>Speicherdauer:</strong> Bei einer Absage werden deine Daten 6 Monate nach der Absage automatisch
+                    gelöscht; wenn du dich gegen das Mitmachen entscheidest, löschen wir sie spätestens 6 Monate nach Abschluss
+                    des Verfahrens. Wenn du mitmachst, speichern wir sie für die Dauer deiner Mitwirkung und löschen sie
+                    spätestens 6 Monate nach deinem Ausscheiden.
                   </>,
                 ]}
               />
@@ -169,7 +172,8 @@ export default function DatenschutzPage() {
                     <strong>Empfänger / Auftragsverarbeiter:</strong> Vercel (Hosting, s. o.), {processorDb}.
                   </>,
                   <>
-                    <strong>Speicherdauer:</strong> Wir löschen deine Anmeldung spätestens 3 Monate nach der Veranstaltung.
+                    <strong>Speicherdauer:</strong> Deine Anmeldung wird 3 Monate nach dem Datum der Veranstaltung
+                    automatisch gelöscht.
                   </>,
                 ]}
               />
@@ -184,8 +188,10 @@ export default function DatenschutzPage() {
                 Das Jugendforum richtet sich an junge Menschen. Bewerbungen sind ab 13 Jahren möglich, Anmeldungen zu Aktionen
                 können auch von Jugendlichen kommen. Wenn du jünger als 16 Jahre bist, sprich bitte vor dem Absenden eines
                 Formulars mit deinen Eltern bzw. Erziehungsberechtigten. Soweit die Verarbeitung auf deiner Einwilligung
-                beruht, ist bei unter 16-Jährigen die Zustimmung der Erziehungsberechtigten erforderlich (Art. 8 DSGVO); wir
-                können dich in diesem Fall bitten, diese nachzureichen.
+                beruht, ist bei unter 16-Jährigen die Zustimmung der Erziehungsberechtigten erforderlich (Art. 8 DSGVO). Im
+                Bewerbungsformular musst du deshalb bei einem Alter unter 16 Jahren bestätigen, dass deine Eltern bzw.
+                Erziehungsberechtigten einverstanden sind; ohne diese Bestätigung wird die Bewerbung nicht angenommen. Wir
+                können zusätzlich einen Nachweis der Zustimmung erbitten.
               </p>
               <p>
                 Eltern bzw. Erziehungsberechtigte können die unten genannten Rechte auch für ihr Kind geltend machen.
