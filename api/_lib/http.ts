@@ -92,3 +92,16 @@ export function readPositiveIntEnv(name: string, fallback: number): number {
   }
   return value;
 }
+
+/**
+ * Technische Fehlerangaben fürs Log, ohne Formulardaten: SQLSTATE-Code bzw. Fehlertyp und
+ * eine gekürzte Meldung (z. B. „DATABASE_URL ist nicht gesetzt.“ oder Verbindungs-/TLS-Fehler).
+ */
+export function describeError(error: unknown): { code?: string; name?: string; reason?: string } {
+  const e = error as { code?: unknown; name?: unknown; message?: unknown } | null;
+  return {
+    code: typeof e?.code === 'string' ? e.code : undefined,
+    name: typeof e?.name === 'string' ? e.name : undefined,
+    reason: typeof e?.message === 'string' ? e.message.slice(0, 160) : undefined,
+  };
+}
