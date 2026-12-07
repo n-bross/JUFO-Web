@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle, Send, Star, Users, Calendar, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { BrandWatermark } from '@/components/ui/BrandWatermark';
 import { PARENTAL_CONSENT_AGE } from '@/types/application';
+import { membership } from '@/data/organization';
+import { applicationLimits } from '@/server/applications';
+import { API_ENDPOINTS, NETWORK_ERROR_MESSAGE, getErrorMessage, postJson } from '@/lib/api';
 
 const benefits = [
   { icon: <Star className="w-5 h-5" />, text: 'Mitgestaltung der Stadtpolitik in Grafing' },
@@ -24,19 +27,31 @@ type FormState = {
   parentalConsent: boolean;
 };
 
+const initialForm: FormState = {
+  vorname: '',
+  nachname: '',
+  email: '',
+  alter: '',
+  wohnort: '',
+  motivation: '',
+  consent: false,
+  parentalConsent: false,
+};
+
+const ageOptions = Array.from({ length: membership.maxAge - membership.minAge + 1 }, (_, i) => membership.minAge + i);
+
+type SubmittedApplication = { vorname: string; email: string };
+
 export default function MitmachenPage() {
-  const [form, setForm] = useState<FormState>({
-    vorname: '',
-    nachname: '',
-    email: '',
-    alter: '',
-    wohnort: '',
-    motivation: '',
-    consent: false,
-    parentalConsent: false,
-  });
+  const [form, setForm] = useState<FormState>(initialForm);
+  const [submitted, setSubmitted] = useState<SubmittedApplication | null>(null);
   const needsParentalConsent = form.alter !== '' && Number(form.alter) < PARENTAL_CONSENT_AGE;
-  const [submitted, setSubmitted] = useState(false);
+  const confirmationRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (submitted) confirmationRef.current?.focus();
+  }, [submitted]);
+
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -55,29 +70,32 @@ export default function MitmachenPage() {
     setErrorMessage(null);
     setLoading(true);
 
+    const payload = { ...form, parentalConsent: needsParentalConsent && form.parentalConsent };
     try {
-      const response = await fetch('/api/applications', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ ...form, parentalConsent: needsParentalConsent && form.parentalConsent }),
-      });
-
-      const result = (await response.json()) as { message?: string; errors?: string[] };
-
-      if (!response.ok) {
-        const message = result.errors?.join(' ') || result.message || 'Bewerbung konnte nicht gesendet werden.';
-        throw new Error(message);
+      const result = await postJson(API_ENDPOINTS.applications, payload);
+      if (!result.ok) {
+        setErrorMessage(getErrorMessage(result.data, 'Bewerbung konnte nicht gesendet werden. Bitte versuche es erneut.'));
+        return;
       }
-
-      setSubmitted(true);
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Unbekannter Fehler beim Senden der Bewerbung.');
+      setSubmitted({ vorname: payload.vorname.trim(), email: payload.email.trim() });
+    } catch {
+      setErrorMessage(NETWORK_ERROR_MESSAGE);
     } finally {
       setLoading(false);
     }
   };
+
+  const submitLabel = loading ? (
+    <span className="flex items-center gap-2">
+      <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
+      Wird gesendet...
+    </span>
+  ) : (
+    <span className="flex items-center gap-2">
+      <Send className="w-5 h-5" />
+      Bewerbung absenden
+    </span>
+  );
 
   return (
     <div className="pt-16 min-h-screen">
@@ -96,7 +114,7 @@ export default function MitmachenPage() {
               Mitmachen<br />beim Jufo
             </h1>
             <p className="mt-4 text-base text-black/60 max-w-lg leading-relaxed">
-              Du bist zwischen 13 und 25 Jahre alt und wohnst in Grafing oder Umgebung?
+              Du bist zwischen {membership.minAge} und {membership.maxAge} Jahre alt und wohnst in Grafing oder Umgebung?
               Dann bewirb dich jetzt und werde Teil des Jugendforums Grafing!
             </p>
           </motion.div>
@@ -135,7 +153,7 @@ export default function MitmachenPage() {
               <ul className="text-sm text-white/70 space-y-2">
                 <li className="flex items-start gap-2">
                   <span className="text-brand-yellow mt-0.5">✓</span>
-                  Alter: 13 bis 25 Jahre
+                  Alter: {membership.minAge} bis {membership.maxAge} Jahre
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-brand-yellow mt-0.5">✓</span>
@@ -172,6 +190,7 @@ export default function MitmachenPage() {
                         id="vorname"
                         type="text"
                         name="vorname"
+                        maxLength={applicationLimits.name.max}
                         required
                         value={form.vorname}
                         onChange={handleChange}
@@ -187,6 +206,7 @@ export default function MitmachenPage() {
                         id="nachname"
                         type="text"
                         name="nachname"
+                        maxLength={applicationLimits.name.max}
                         required
                         value={form.nachname}
                         onChange={handleChange}
@@ -198,12 +218,13 @@ export default function MitmachenPage() {
 
                   <div>
                     <label htmlFor="email" className="block text-xs font-bold mb-1.5 uppercase tracking-wider">
-                      E-Mail Adresse *
+                      E-Mail-Adresse *
                     </label>
                     <input
                       id="email"
                       type="email"
                       name="email"
+                      maxLength={applicationLimits.email.max}
                       required
                       value={form.email}
                       onChange={handleChange}
@@ -226,7 +247,7 @@ export default function MitmachenPage() {
                         className="w-full border-2 border-black rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-yellow bg-white"
                       >
                         <option value="">Bitte wählen</option>
-                        {Array.from({ length: 13 }, (_, i) => i + 13).map((age) => (
+                        {ageOptions.map((age) => (
                           <option key={age} value={age}>
                             {age} Jahre
                           </option>
@@ -241,6 +262,7 @@ export default function MitmachenPage() {
                         id="wohnort"
                         type="text"
                         name="wohnort"
+                        maxLength={applicationLimits.wohnort.max}
                         required
                         value={form.wohnort}
                         onChange={handleChange}
@@ -257,6 +279,7 @@ export default function MitmachenPage() {
                     <textarea
                       id="motivation"
                       name="motivation"
+                      maxLength={applicationLimits.motivation.max}
                       required
                       rows={4}
                       value={form.motivation}
@@ -303,11 +326,11 @@ export default function MitmachenPage() {
                   ) : null}
 
 
-                  {errorMessage ? (
-                    <div className="rounded-xl border-2 border-red-500 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                  {errorMessage && (
+                    <div role="alert" className="rounded-xl border-2 border-red-500 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                       {errorMessage}
                     </div>
-                  ) : null}
+                  )}
 
                   <Button
                     type="submit"
@@ -316,17 +339,7 @@ export default function MitmachenPage() {
                     className="w-full"
                     disabled={loading}
                   >
-                    {loading ? (
-                      <span className="flex items-center gap-2">
-                        <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                        Wird gesendet...
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-2">
-                        <Send className="w-5 h-5" />
-                        Bewerbung absenden
-                      </span>
-                    )}
+                    {submitLabel}
                   </Button>
                 </form>
               </div>
@@ -336,10 +349,10 @@ export default function MitmachenPage() {
                   <CheckCircle className="w-10 h-10 text-green-600" />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="text-2xl font-extrabold">Bewerbung erhalten!</h3>
+                  <h3 ref={confirmationRef} tabIndex={-1} className="text-2xl font-extrabold focus:outline-none">Bewerbung erhalten!</h3>
                   <p className="text-black/60 leading-relaxed max-w-sm">
-                    Danke, <strong>{form.vorname}</strong>! Wir haben deine Bewerbung erhalten und
-                    melden uns bald per E-Mail bei dir an <strong>{form.email}</strong>.
+                    Danke, <strong>{submitted.vorname}</strong>! Wir haben deine Bewerbung erhalten und
+                    melden uns bald per E-Mail bei dir an <strong>{submitted.email}</strong>.
                   </p>
                 </div>
                 <div className="bg-brand-yellow rounded-xl border-2 border-black p-4 text-left w-full max-w-xs">
@@ -347,7 +360,7 @@ export default function MitmachenPage() {
                   <ol className="text-sm space-y-1.5 text-black/70">
                     <li>1. Wir schauen uns deine Bewerbung an</li>
                     <li>2. Du bekommst eine E-Mail von uns</li>
-                    <li>3. Einladung zu einem Schnupptertreffen</li>
+                    <li>3. Einladung zu einem Schnuppertreffen</li>
                   </ol>
                 </div>
               </div>

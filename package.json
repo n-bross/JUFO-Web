@@ -8,8 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "check:legal": "node scripts/check-legal-placeholders.mjs",
-    "typecheck:api": "tsc --noEmit -p tsconfig.api.json"
+    "test": "vitest run",
+    "check:legal": "node scripts/check-legal-placeholders.mjs"
   },
   "dependencies": {
     "@fontsource/outfit": "^5.3.0",
@@ -39,6 +39,7 @@
     "tailwindcss": "^4.0.0",
     "typescript": "~5.6.2",
     "typescript-eslint": "^8.18.2",
-    "vite": "^6.0.5"
+    "vite": "^6.0.5",
+    "vitest": "^3.2.4"
   }
 }

@@ -1,37 +1,53 @@
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, Instagram, MessageCircle, Send, CheckCircle, MapPin, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { BrandWatermark } from '@/components/ui/BrandWatermark';
+import { contact, instagramUrl, mailtoUrl, organization } from '@/data/organization';
+import { API_ENDPOINTS, NETWORK_ERROR_MESSAGE, getErrorMessage, postJson } from '@/lib/api';
+import { contactFieldLimits, findContactLengthError } from '@/lib/contact-policy';
 
 const contactInfo = [
   {
     icon: <Instagram className="w-5 h-5" />,
     label: 'Instagram',
-    value: '@jufo.grafing',
-    href: 'https://instagram.com/jufo.grafing',
+    value: `@${contact.instagramHandle}`,
+    href: instagramUrl,
     color: 'bg-pink-100',
   },
   {
     icon: <Mail className="w-5 h-5" />,
     label: 'E-Mail',
-    value: 'info@jufo-grafing.de',
-    href: 'mailto:info@jufo-grafing.de',
+    value: contact.email,
+    href: mailtoUrl,
     color: 'bg-blue-100',
   },
-  {
-    icon: <MessageCircle className="w-5 h-5" />,
-    label: 'WhatsApp',
-    value: 'Schreib uns!',
-    href: 'https://wa.me/49',
-    color: 'bg-green-100',
-  },
+  ...(contact.whatsappUrl
+    ? [
+        {
+          icon: <MessageCircle className="w-5 h-5" />,
+          label: 'WhatsApp',
+          value: 'Schreib uns!',
+          href: contact.whatsappUrl,
+          color: 'bg-green-100',
+        },
+      ]
+    : []),
 ];
 
+const initialForm = { name: '', email: '', betreff: '', nachricht: '', honeypot: '' };
+type SubmittedContact = { name: string; email: string };
+
 export default function KontaktPage() {
-  const [form, setForm] = useState({ name: '', email: '', betreff: '', nachricht: '', honeypot: '' });
-  const [submitted, setSubmitted] = useState(false);
+  const [form, setForm] = useState(initialForm);
+  const [submitted, setSubmitted] = useState<SubmittedContact | null>(null);
+  const confirmationRef = useRef<HTMLHeadingElement>(null);
+
+  // Move focus to the confirmation that replaces the form so screen readers announce it.
+  useEffect(() => {
+    if (submitted) confirmationRef.current?.focus();
+  }, [submitted]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,37 +57,52 @@ export default function KontaktPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      subject: form.betreff.trim(),
+      message: form.nachricht.trim(),
+      honeypot: form.honeypot,
+    };
+
+    const lengthError = findContactLengthError(payload);
+    if (lengthError) {
+      setError(lengthError);
+      return;
+    }
+    if (!payload.name || !payload.email || !payload.subject || !payload.message) {
+      setError('Bitte fülle alle Pflichtfelder aus.');
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: form.name,
-          email: form.email,
-          subject: form.betreff,
-          message: form.nachricht,
-          honeypot: form.honeypot,
-        }),
-      });
-
-      const data = (await response.json()) as { error?: string };
-
-      if (!response.ok) {
-        throw new Error(data.error ?? 'Nachricht konnte nicht gesendet werden.');
+      const result = await postJson(API_ENDPOINTS.contact, payload);
+      if (!result.ok || result.data?.ok !== true) {
+        setError(getErrorMessage(result.data, 'Nachricht konnte nicht gesendet werden. Bitte versuche es erneut.'));
+        return;
       }
-
-      setSubmitted(true);
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Unbekannter Fehler beim Senden.');
+      setSubmitted({ name: payload.name, email: payload.email });
+    } catch {
+      setError(NETWORK_ERROR_MESSAGE);
     } finally {
       setLoading(false);
     }
   };
+
+  const submitLabel = loading ? (
+    <span className="flex items-center gap-2">
+      <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
+      Wird gesendet...
+    </span>
+  ) : (
+    <span className="flex items-center gap-2">
+      <Send className="w-5 h-5" />
+      Nachricht absenden
+    </span>
+  );
 
   return (
     <div className="pt-16 min-h-screen">
@@ -129,14 +160,18 @@ export default function KontaktPage() {
               <h3 className="font-extrabold">Unser Treffpunkt</h3>
               <p className="text-sm text-black/70 flex items-start gap-2">
                 <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                Jugendtreff Grafing<br />
-                Bahnhofstr. 5<br />
-                85567 Grafing b. München
+                <span>
+                  {organization.venue.name}<br />
+                  {organization.venue.street}<br />
+                  {organization.venue.city}
+                </span>
               </p>
               <p className="text-sm text-black/70 flex items-start gap-2">
                 <Clock className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                Treffen nach Ankündigung<br />
-                (auf Instagram und hier)
+                <span>
+                  Treffen nach Ankündigung<br />
+                  (auf Instagram und hier)
+                </span>
               </p>
             </div>
           </motion.div>
@@ -170,6 +205,7 @@ export default function KontaktPage() {
                         id="name"
                         type="text"
                         name="name"
+                        maxLength={contactFieldLimits.name}
                         required
                         value={form.name}
                         onChange={handleChange}
@@ -185,6 +221,7 @@ export default function KontaktPage() {
                         id="email"
                         type="email"
                         name="email"
+                        maxLength={contactFieldLimits.email}
                         required
                         value={form.email}
                         onChange={handleChange}
@@ -202,6 +239,7 @@ export default function KontaktPage() {
                       id="betreff"
                       type="text"
                       name="betreff"
+                        maxLength={contactFieldLimits.subject}
                       required
                       value={form.betreff}
                       onChange={handleChange}
@@ -217,6 +255,7 @@ export default function KontaktPage() {
                     <textarea
                       id="nachricht"
                       name="nachricht"
+                        maxLength={contactFieldLimits.message}
                       required
                       rows={5}
                       value={form.nachricht}
@@ -226,11 +265,11 @@ export default function KontaktPage() {
                     />
                   </div>
 
-                  {error ? (
-                    <div className="rounded-xl border-2 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {error && (
+                    <div role="alert" className="rounded-xl border-2 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-700">
                       {error}
                     </div>
-                  ) : null}
+                  )}
 
                   <p className="text-xs text-black/60 leading-relaxed">
                     Deine Angaben verwenden wir nur, um deine Anfrage zu beantworten. Mehr dazu in der{' '}
@@ -244,17 +283,7 @@ export default function KontaktPage() {
                     className="w-full"
                     disabled={loading}
                   >
-                    {loading ? (
-                      <span className="flex items-center gap-2">
-                        <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                        Wird gesendet...
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-2">
-                        <Send className="w-5 h-5" />
-                        Nachricht absenden
-                      </span>
-                    )}
+                    {submitLabel}
                   </Button>
                 </form>
               </div>
@@ -264,18 +293,18 @@ export default function KontaktPage() {
                   <CheckCircle className="w-8 h-8 text-green-600" />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="text-xl font-extrabold">Nachricht erhalten!</h3>
+                  <h3 ref={confirmationRef} tabIndex={-1} className="text-xl font-extrabold focus:outline-none">Nachricht erhalten!</h3>
                   <p className="text-sm text-black/60 leading-relaxed max-w-sm">
-                    Danke für deine Nachricht, <strong>{form.name}</strong>! Wir melden uns bald per E-Mail
-                    an <strong>{form.email}</strong> bei dir.
+                    Danke für deine Nachricht, <strong>{submitted.name}</strong>! Wir melden uns bald per E-Mail
+                    an <strong>{submitted.email}</strong> bei dir.
                   </p>
                 </div>
                 <Button
                   variant="primary"
                   onClick={() => {
-                    setSubmitted(false);
+                    setSubmitted(null);
                     setError(null);
-                    setForm({ name: '', email: '', betreff: '', nachricht: '', honeypot: '' });
+                    setForm(initialForm);
                   }}
                 >
                   Neue Nachricht

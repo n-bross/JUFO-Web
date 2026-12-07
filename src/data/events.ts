@@ -15,8 +15,24 @@ export interface JufoEvent {
   spotsLeft?: number;
   confirmedRegistrations?: number;
   image: string;
+  /** Editorial switch; effective eligibility also depends on date and capacity (see `canRegister`). */
   registrationOpen: boolean;
+  /** Optional local deadline in Europe/Berlin, `YYYY-MM-DDTHH:MM`. Defaults to the event start. */
+  registrationDeadline?: string;
 }
+
+/** Live availability as returned by `GET /api/event-registrations`. */
+export type EventAvailability = {
+  capacity: number | null;
+  confirmed: number;
+  spotsLeft: number | null;
+  registrationOpen: boolean;
+};
+
+/** Share of booked places from which an event is highlighted as almost full. */
+export const ALMOST_FULL_THRESHOLD_PERCENT = 70;
+
+const EVENT_TIME_ZONE = 'Europe/Berlin';
 
 export const categoryLabels: Record<EventCategory, string> = {
   workshop: 'Workshop',
@@ -34,14 +50,51 @@ export const categoryColors: Record<EventCategory, string> = {
   sport: 'bg-green-200 text-black',
 };
 
+// Date-only strings parse as midnight UTC, so format them in UTC to keep the calendar date.
+const longDateFormatter = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const shortDateFormatter = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
 export function formatDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+  return longDateFormatter.format(new Date(dateStr));
 }
 
 export function formatDateShort(dateStr: string): string {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+  return shortDateFormatter.format(new Date(dateStr));
+}
+
+const berlinClockFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: EVENT_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Current wall-clock time in Grafing as `YYYY-MM-DDTHH:MM` (comparable as a string). */
+export function berlinNow(now: Date = new Date()): string {
+  const parts = Object.fromEntries(berlinClockFormatter.formatToParts(now).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+
+const eventStart = (event: JufoEvent) => `${event.date}T${event.time}`;
+
+/** True while the event has not started yet (Europe/Berlin). */
+export function isUpcoming(event: JufoEvent, now: Date = new Date()): boolean {
+  return eventStart(event) > berlinNow(now);
+}
+
+/** Effective registration eligibility: open flag, before deadline/start, and places left. */
+export function canRegister(event: JufoEvent, now: Date = new Date()): boolean {
+  if (!event.registrationOpen) return false;
+  if ((event.registrationDeadline ?? eventStart(event)) <= berlinNow(now)) return false;
+  return event.spotsLeft === undefined || event.spotsLeft > 0;
+}
+
+/** Upcoming events in chronological order. */
+export function getUpcomingEvents(list: JufoEvent[], now: Date = new Date()): JufoEvent[] {
+  return list.filter((event) => isUpcoming(event, now)).sort((a, b) => eventStart(a).localeCompare(eventStart(b)));
 }
 
 export const events: JufoEvent[] = [
@@ -69,7 +122,7 @@ export const events: JufoEvent[] = [
     endTime: '18:00',
     location: 'Jugendtreff Grafing',
     address: 'Bahnhofstr. 5, 85567 Grafing',
-    description: 'Wie soll Grafing in 10 Jahren aussehen? In diesem Workshop entwickeln wir gemeinsam Ideen für mehr Lebensqualität für Jugendliche.',
+    description: 'Wie soll Grafing im Jahr 2030 aussehen? In diesem Workshop entwickeln wir gemeinsam Ideen für mehr Lebensqualität für Jugendliche.',
     longDescription: 'Was fehlt dir in Grafing? Mehr Treffpunkte, bessere Radwege, mehr Events? In diesem kreativen Workshop sammeln wir eure Ideen und erarbeiten konkrete Vorschläge, die wir an die Stadtpolitik weitergeben. Eure Stimme zählt!',
     category: 'workshop',
     spots: 25,
@@ -141,16 +194,22 @@ export const events: JufoEvent[] = [
   },
 ];
 
-export function withDynamicSpots(event: JufoEvent): JufoEvent {
-  if (event.spots == null) return event;
+/**
+ * Derives `spotsLeft`. Live availability from the API wins over the static fallback counts,
+ * including the server's view of whether registration is open.
+ */
+export function withAvailability(event: JufoEvent, live?: EventAvailability): JufoEvent {
+  if (live) {
+    return {
+      ...event,
+      spots: live.capacity ?? undefined,
+      confirmedRegistrations: live.confirmed,
+      spotsLeft: live.spotsLeft ?? undefined,
+      registrationOpen: event.registrationOpen && live.registrationOpen,
+    };
+  }
 
+  if (event.spots === undefined) return event;
   const confirmed = event.confirmedRegistrations ?? 0;
-  const spotsLeft = Math.max(event.spots - confirmed, 0);
-
-  return {
-    ...event,
-    spotsLeft,
-  };
+  return { ...event, spotsLeft: Math.max(event.spots - confirmed, 0) };
 }
-
-export const eventsWithDynamicSpots = events.map(withDynamicSpots);

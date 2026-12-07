@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { getPool } from '../db.js';
+import { getPool } from '../_lib/db.js';
 import { events } from '../../src/data/events';
 
 /**
@@ -7,6 +7,7 @@ import { events } from '../../src/data/events';
  * Wird täglich von Vercel Cron aufgerufen (vercel.json → crons). Vercel sendet dabei
  * `Authorization: Bearer $CRON_SECRET`. Ohne gesetztes CRON_SECRET lehnt der Endpunkt jeden Aufruf ab.
  *
+ * - Rate-Limit-Zähler: nach Ablauf ihres Zählfensters
  * - Kontaktanfragen: 6 Monate nach Eingang
  * - Event-Anmeldungen: 3 Monate nach dem Event-Datum
  *   (Event ohne bekanntes Datum: 12 Monate nach der Anmeldung)
@@ -48,7 +49,7 @@ const splitEventsByRetention = (now: Date) => {
   return { expired, known };
 };
 
-/** Spalten + Trigger aus db/migrations/004_retention.sql, idempotent. */
+/** Spalten + Trigger aus db/migrations/006_retention.sql, idempotent. */
 const ensureApplicationsRetentionSchema = async () => {
   const pool = getPool();
   await pool.query(`ALTER TABLE applications
@@ -78,7 +79,12 @@ const ensureApplicationsRetentionSchema = async () => {
 
 const cleanup = async () => {
   const pool = getPool();
-  const result = { contactRequests: 0, eventRegistrations: 0, applications: 0 };
+  const result = { contactRequests: 0, eventRegistrations: 0, applications: 0, rateLimits: 0 };
+
+  if (await tableExists('rate_limits')) {
+    const r = await pool.query('DELETE FROM rate_limits WHERE reset_at < NOW()');
+    result.rateLimits = r.rowCount ?? 0;
+  }
 
   if (await tableExists('contact_requests')) {
     const r = await pool.query(`DELETE FROM contact_requests WHERE created_at < NOW() - INTERVAL '6 months'`);

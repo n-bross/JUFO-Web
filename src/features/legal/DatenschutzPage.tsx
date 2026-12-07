@@ -91,9 +91,10 @@ export default function DatenschutzPage() {
                     abzielt.
                   </>,
                   <>
-                    <strong>Missbrauchsschutz:</strong> Zum Schutz vor Spam wird deine IP-Adresse kurzzeitig im
-                    Arbeitsspeicher der Serverfunktion gezählt (max. 10 Minuten, keine dauerhafte Speicherung); Rechtsgrundlage
-                    Art. 6 Abs. 1 lit. f DSGVO.
+                    <strong>Missbrauchsschutz:</strong> Zum Schutz vor Spam zählen wir, wie viele Anfragen von deiner
+                    IP-Adresse kommen. Dafür wird die IP-Adresse (bzw. ein daraus mit geheimem Schlüssel gebildeter Hashwert)
+                    zusammen mit einem Zähler für die Dauer des Zählfensters (10 Minuten) in unserer Datenbank gespeichert und
+                    danach automatisch gelöscht; Rechtsgrundlage Art. 6 Abs. 1 lit. f DSGVO.
                   </>,
                   <>
                     <strong>Empfänger / Auftragsverarbeiter:</strong> Vercel (Hosting, s. o.), {processorDb}
@@ -126,8 +127,10 @@ export default function DatenschutzPage() {
                 kannst du dich für eine Mitarbeit im Jugendforum bewerben. Wir verarbeiten: Vorname, Nachname,
                 E-Mail-Adresse, Alter, Wohnort, deine Motivation, deine Einwilligung mit Zeitstempel, bei unter
                 16-Jährigen zusätzlich deine Bestätigung, dass deine Eltern bzw. Erziehungsberechtigten einverstanden sind
-                (mit Zeitstempel), sowie einen SHA-256-Hashwert deiner IP-Adresse als Nachweis der Einwilligung und zum
-                Schutz vor Missbrauch.
+                (mit Zeitstempel), sowie ggf. einen mit geheimem Schlüssel gebildeten Hashwert (HMAC-SHA-256) deiner
+                IP-Adresse als Nachweis der Einwilligung und zum Schutz vor Missbrauch. Außerdem zählen wir zum Spam-Schutz
+                die Bewerbungen pro IP-Adresse (bzw. deren Hashwert) für die Dauer von einer Stunde; danach wird der
+                Zählereintrag automatisch gelöscht.
               </p>
               <List
                 items={[

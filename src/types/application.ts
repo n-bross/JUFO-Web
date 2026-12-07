@@ -21,7 +21,7 @@ export type ApplicationRecord = ApplicationInput & {
   id: string;
   created_at: string;
   consent_timestamp: string;
-  ip_hash: string;
+  ip_hash: string | null;
   status: ApplicationStatus;
 };
 

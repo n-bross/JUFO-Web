@@ -1,5 +1,3 @@
-import bearWatermark from '@/assets/images/jufo-bear-watermark.svg';
-
 const toneClass = {
   dark: 'text-black',
   light: 'text-white',
@@ -10,12 +8,7 @@ type BrandWatermarkProps = {
   tone?: keyof typeof toneClass;
 };
 
+/** Decorative logo mark; the image and default position live in `.brand-watermark` (index.css). */
 export function BrandWatermark({ className = '', tone = 'dark' }: BrandWatermarkProps) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`brand-watermark ${toneClass[tone]} ${className}`}
-      style={{ backgroundImage: `url(${bearWatermark})` }}
-    />
-  );
+  return <div aria-hidden="true" className={`brand-watermark ${toneClass[tone]} ${className}`} />;
 }

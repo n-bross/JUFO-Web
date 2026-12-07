@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { ArrowRight, Users, Calendar, MapPin, ChevronRight } from 'lucide-react';
@@ -5,9 +6,12 @@ import { Button } from '@/components/ui/Button';
 import { BrandWatermark } from '@/components/ui/BrandWatermark';
 import { Logo } from '@/components/ui/Logo';
 import { EventCard } from '@/features/aktionen/EventCard';
-import { events } from '@/data/events';
+import { useEvents } from '@/features/aktionen/useEvents';
+import { getUpcomingEvents } from '@/data/events';
 import { galleryImages } from '@/data/gallery';
-import { getLatestPublishedPosts } from '@/data/posts';
+import { formatPublishedDate, getLatestPublishedPosts } from '@/data/posts';
+import { membership, membershipAgeRangeLabel, organization } from '@/data/organization';
+import { ROUTES, newsDetailPath } from '@/lib/routes';
 
 const fadeUp: Variants = {
   hidden: { opacity: 0, y: 30 },
@@ -19,18 +23,20 @@ const stagger: Variants = {
   visible: { transition: { staggerChildren: 0.12 } },
 };
 
-const upcomingEvents = events.filter((e) => e.registrationOpen).slice(0, 3);
-
 const galleryTeaserImages = galleryImages.slice(0, 6);
-const latestPosts = getLatestPublishedPosts(3);
 
 const stats = [
-  { value: '50+', label: 'aktive Mitglieder' },
-  { value: '12', label: 'Aktionen pro Jahr' },
-  { value: 'Seit 2018', label: 'in Grafing aktiv' },
+  { value: organization.activeMembersLabel, label: 'aktive Mitglieder' },
+  { value: String(organization.activitiesPerYear), label: 'Aktionen pro Jahr' },
+  { value: `Seit ${organization.foundingYear}`, label: 'in Grafing aktiv' },
 ];
 
 export default function LandingPage() {
+  const { events } = useEvents();
+  const upcomingEvents = getUpcomingEvents(events).slice(0, 3);
+  // Read on mount so edits made in the post admin show up after navigating back.
+  const [latestPosts] = useState(() => getLatestPublishedPosts(3));
+
   return (
     <div className="overflow-x-hidden">
       {/* ── Hero ─────────────────────────────────── */}
@@ -48,7 +54,7 @@ export default function LandingPage() {
           >
             <motion.div variants={fadeUp}>
               <span className="inline-flex items-center gap-2 bg-white border-2 border-black rounded-full px-4 py-1.5 text-sm font-bold shadow-[2px_2px_0_#000]">
-                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                <span className="w-2 h-2 bg-green-500 rounded-full motion-safe:animate-pulse" />
                 Jetzt aktiv in Grafing
               </span>
             </motion.div>
@@ -70,13 +76,13 @@ export default function LandingPage() {
 
             <motion.div variants={fadeUp} className="flex items-center gap-3 flex-wrap">
               <Button asChild variant="accent" size="lg">
-                <Link to="/aktionen">
+                <Link to={ROUTES.aktionen}>
                   Aktionen entdecken
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </Link>
               </Button>
               <Button asChild variant="primary" size="lg">
-                <Link to="/mitmachen">Mitmachen</Link>
+                <Link to={ROUTES.mitmachen}>Mitmachen</Link>
               </Button>
             </motion.div>
           </motion.div>
@@ -152,12 +158,19 @@ export default function LandingPage() {
               </h2>
             </div>
             <Button asChild variant="ghost" className="hidden md:flex items-center gap-1.5 font-bold">
-              <Link to="/aktionen">
+              <Link to={ROUTES.aktionen}>
                 Alle anzeigen
                 <ChevronRight className="w-4 h-4" />
               </Link>
             </Button>
           </motion.div>
+
+          {upcomingEvents.length === 0 && (
+            <div className="rounded-[1.5rem] border-2 border-dashed border-black/30 bg-white p-8 text-center">
+              <p className="font-bold text-lg">Gerade sind keine Aktionen angekündigt.</p>
+              <p className="text-sm text-black/60 mt-1">Neue Termine veröffentlichen wir hier und auf Instagram.</p>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {upcomingEvents.map((event, i) => (
@@ -175,7 +188,7 @@ export default function LandingPage() {
 
           <div className="mt-8 flex md:hidden justify-center">
             <Button asChild variant="primary">
-              <Link to="/aktionen">Alle Aktionen anzeigen <ArrowRight className="ml-2 w-4 h-4" /></Link>
+              <Link to={ROUTES.aktionen}>Alle Aktionen anzeigen <ArrowRight className="ml-2 w-4 h-4" /></Link>
             </Button>
           </div>
         </div>
@@ -192,7 +205,7 @@ export default function LandingPage() {
               <h2 className="text-4xl md:text-5xl font-extrabold leading-tight">Momente aus dem Jufo</h2>
             </div>
             <Button asChild variant="primary">
-              <Link to="/galerie">Zur Galerie <ArrowRight className="ml-2 w-4 h-4" /></Link>
+              <Link to={ROUTES.galerie}>Zur Galerie <ArrowRight className="ml-2 w-4 h-4" /></Link>
             </Button>
           </div>
 
@@ -221,13 +234,13 @@ export default function LandingPage() {
       {/* ── News Teaser ─────────────────────────── */}
       <section className="py-20 px-6 bg-brand-lilac/20">
         <div className="max-w-[1200px] mx-auto">
-          <div className="flex items-end justify-between mb-10">
+          <div className="flex items-end justify-between mb-10 gap-4 flex-wrap">
             <div>
               <p className="text-sm font-bold text-black/50 uppercase tracking-widest mb-2">Neuigkeiten</p>
               <h2 className="text-4xl md:text-5xl font-extrabold leading-tight">Neueste Beiträge</h2>
             </div>
-            <Button asChild variant="ghost" className="hidden md:flex items-center gap-1.5 font-bold">
-              <Link to="/news">Alle News <ChevronRight className="w-4 h-4" /></Link>
+            <Button asChild variant="ghost" className="flex items-center gap-1.5 font-bold">
+              <Link to={ROUTES.news}>Alle News <ChevronRight className="w-4 h-4" /></Link>
             </Button>
           </div>
 
@@ -237,11 +250,11 @@ export default function LandingPage() {
                 {post.cover_image && <img src={post.cover_image} alt={post.title} className="w-full h-44 object-cover" />}
                 <div className="p-5">
                   <p className="text-xs uppercase tracking-wider text-black/50 mb-2">
-                    {new Date(post.published_at ?? '').toLocaleDateString('de-DE')}
+                    {formatPublishedDate(post)}
                   </p>
                   <h3 className="text-xl font-extrabold mb-2">{post.title}</h3>
                   <p className="text-sm text-black/70 mb-4">{post.excerpt}</p>
-                  <Link to={`/news/${post.slug}`} className="font-bold underline">Beitrag lesen</Link>
+                  <Link to={newsDetailPath(post.slug)} className="font-bold underline">Beitrag lesen</Link>
                 </div>
               </article>
             ))}
@@ -274,16 +287,16 @@ export default function LandingPage() {
             </p>
             <div className="flex gap-8 pt-2">
               <div>
-                <p className="text-2xl font-extrabold text-brand-yellow">Monatlich</p>
+                <p className="text-2xl font-extrabold text-brand-yellow">{organization.meetingCadence}</p>
                 <p className="text-xs text-white/50 mt-0.5">Treffen & Austausch</p>
               </div>
               <div>
                 <p className="text-2xl font-extrabold text-brand-yellow">Offen</p>
-                <p className="text-xs text-white/50 mt-0.5">für alle 13–25 Jährigen</p>
+                <p className="text-xs text-white/50 mt-0.5">für alle {membershipAgeRangeLabel}</p>
               </div>
             </div>
             <Button asChild variant="accent" className="mt-2">
-              <Link to="/ueber-uns">
+              <Link to={ROUTES.ueberUns}>
                 Mehr erfahren <ArrowRight className="ml-2 w-4 h-4" />
               </Link>
             </Button>
@@ -299,17 +312,17 @@ export default function LandingPage() {
             <div className="w-full h-full rounded-[2rem] overflow-hidden border-4 border-white/20">
               <img
                 src="/images/unsplash/photo-1529156069898-49953e39b3ac-w800.webp"
-                alt="Jugendforum Treffen"
+                alt=""
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="absolute -bottom-4 -right-4 bg-brand-yellow text-black rounded-[1rem] border-2 border-black shadow-[4px_4px_0_rgba(255,255,255,0.3)] px-5 py-3">
-              <p className="text-xs font-bold uppercase tracking-wider">Nächstes Treffen</p>
+              <p className="text-xs font-bold uppercase tracking-wider">Regelmäßiges Treffen</p>
               <p className="text-base font-extrabold mt-0.5 flex items-center gap-1.5">
-                <Calendar className="w-4 h-4" /> Jeden Monat
+                <Calendar className="w-4 h-4" /> {organization.meetingCadence}
               </p>
               <p className="text-xs text-black/60 flex items-center gap-1.5 mt-0.5">
-                <MapPin className="w-3.5 h-3.5" /> Jugendtreff Grafing
+                <MapPin className="w-3.5 h-3.5" /> {organization.venue.name}
               </p>
             </div>
           </motion.div>
@@ -334,7 +347,7 @@ export default function LandingPage() {
               {
                 step: '01',
                 title: 'Bewerben',
-                description: 'Füll unser kurzes Bewerbungsformular aus. Alter 13–25, wohnhaft in Grafing oder Umgebung.',
+                description: `Füll unser kurzes Bewerbungsformular aus. Alter ${membership.minAge}–${membership.maxAge}, wohnhaft in Grafing oder Umgebung.`,
                 color: 'bg-brand-yellow',
               },
               {
@@ -379,7 +392,7 @@ export default function LandingPage() {
             <div className="space-y-3 text-center md:text-left">
               <div className="flex items-center justify-center md:justify-start gap-3">
                 <Logo size={40} />
-                <h2 className="text-3xl md:text-4xl font-extrabold">Mach deine Stimme gehört!</h2>
+                <h2 className="text-3xl md:text-4xl font-extrabold">Verschaff deiner Stimme Gehör!</h2>
               </div>
               <p className="text-black/70 max-w-md">
                 Werde Teil des Jugendforums Grafing und gestalte aktiv mit.
@@ -387,17 +400,17 @@ export default function LandingPage() {
               </p>
               <div className="flex items-center gap-2 text-sm font-bold">
                 <Users className="w-4 h-4" />
-                Offen für alle 13–25 Jährigen aus Grafing
+                Offen für alle {membershipAgeRangeLabel} aus Grafing und Umgebung
               </div>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
               <Button asChild variant="secondary" size="lg">
-                <Link to="/mitmachen">
+                <Link to={ROUTES.mitmachen}>
                   Jetzt bewerben <ArrowRight className="ml-2 w-5 h-5" />
                 </Link>
               </Button>
               <Button asChild variant="primary" size="lg">
-                <Link to="/aktionen">Aktionen entdecken</Link>
+                <Link to={ROUTES.aktionen}>Aktionen entdecken</Link>
               </Button>
             </div>
           </motion.div>

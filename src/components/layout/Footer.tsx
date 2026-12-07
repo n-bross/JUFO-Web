@@ -1,28 +1,30 @@
 import { Link } from 'react-router-dom';
 import { Instagram, Mail, MessageCircle } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
+import { ROUTES } from '@/lib/routes';
+import { contact, instagramUrl, mailtoUrl } from '@/data/organization';
 
 const navLinks = [
-  { href: '/aktionen', label: 'Aktionen' },
-  { href: '/ueber-uns', label: 'Über uns' },
-  { href: '/mitmachen', label: 'Mitmachen' },
-  { href: '/galerie', label: 'Galerie' },
-  { href: '/kontakt', label: 'Kontakt' },
+  { href: ROUTES.aktionen, label: 'Aktionen' },
+  { href: ROUTES.ueberUns, label: 'Über uns' },
+  { href: ROUTES.mitmachen, label: 'Mitmachen' },
+  { href: ROUTES.galerie, label: 'Galerie' },
+  { href: ROUTES.kontakt, label: 'Kontakt' },
 ];
 
 const infoLinks = [
-  { href: '/termine', label: 'Termine/Kalender' },
-  { href: '/team', label: 'Team/Ansprechpersonen' },
-  { href: '/protokolle', label: 'Protokolle/Transparenz' },
-  { href: '/partner', label: 'Partner/Sponsoren' },
-  { href: '/faq', label: 'FAQ' },
-  { href: '/content-roadmap', label: 'Content-Roadmap' },
+  { href: ROUTES.termine, label: 'Termine/Kalender' },
+  { href: ROUTES.team, label: 'Team/Ansprechpersonen' },
+  { href: ROUTES.protokolle, label: 'Protokolle/Transparenz' },
+  { href: ROUTES.partner, label: 'Partner/Sponsoren' },
+  { href: ROUTES.faq, label: 'FAQ' },
+  { href: ROUTES.contentRoadmap, label: 'Content-Roadmap' },
 ];
 
 const legalLinks = [
-  { href: '/impressum', label: 'Impressum' },
-  { href: '/datenschutz', label: 'Datenschutz' },
-  { href: '/barrierefreiheit', label: 'Barrierefreiheit' },
+  { href: ROUTES.impressum, label: 'Impressum' },
+  { href: ROUTES.datenschutz, label: 'Datenschutz' },
+  { href: ROUTES.barrierefreiheit, label: 'Barrierefreiheit' },
 ];
 
 export function Footer() {
@@ -31,7 +33,7 @@ export function Footer() {
       <div className="max-w-[1200px] mx-auto px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
           <div className="space-y-3">
-            <Link to="/" className="flex items-center gap-2.5">
+            <Link to={ROUTES.home} className="flex items-center gap-2.5">
               <Logo size={36} />
               <span className="font-extrabold text-lg">Jufo Grafing</span>
             </Link>
@@ -68,17 +70,19 @@ export function Footer() {
 
           <div>
             <h4 className="font-extrabold text-sm mb-4 uppercase tracking-wider">Kontakt</h4>
-            <p className="text-sm text-black/70 mb-4">info@jufo-grafing.de · Instagram @jufo.grafing</p>
+            <p className="text-sm text-black/70 mb-4">{contact.email} · Instagram @{contact.instagramHandle}</p>
             <div className="flex gap-3 mb-4">
-              <a href="https://instagram.com/jufo.grafing" target="_blank" rel="noopener noreferrer" className="w-10 h-10 bg-black text-brand-yellow rounded-full flex items-center justify-center hover:scale-110 transition-transform border-2 border-black" aria-label="Instagram">
+              <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="w-10 h-10 bg-black text-brand-yellow rounded-full flex items-center justify-center hover:scale-110 transition-transform border-2 border-black" aria-label="Instagram">
                 <Instagram className="w-4 h-4" />
               </a>
-              <a href="mailto:info@jufo-grafing.de" className="w-10 h-10 bg-black text-brand-yellow rounded-full flex items-center justify-center hover:scale-110 transition-transform border-2 border-black" aria-label="E-Mail">
+              <a href={mailtoUrl} className="w-10 h-10 bg-black text-brand-yellow rounded-full flex items-center justify-center hover:scale-110 transition-transform border-2 border-black" aria-label="E-Mail">
                 <Mail className="w-4 h-4" />
               </a>
-              <a href="https://wa.me/49" target="_blank" rel="noopener noreferrer" className="w-10 h-10 bg-black text-brand-yellow rounded-full flex items-center justify-center hover:scale-110 transition-transform border-2 border-black" aria-label="WhatsApp">
-                <MessageCircle className="w-4 h-4" />
-              </a>
+              {contact.whatsappUrl && (
+                <a href={contact.whatsappUrl} target="_blank" rel="noopener noreferrer" className="w-10 h-10 bg-black text-brand-yellow rounded-full flex items-center justify-center hover:scale-110 transition-transform border-2 border-black" aria-label="WhatsApp">
+                  <MessageCircle className="w-4 h-4" />
+                </a>
+              )}
             </div>
             <ul className="space-y-1">
               {legalLinks.map((link) => (
@@ -93,8 +97,8 @@ export function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t-2 border-black/20 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-black/60 font-medium">
-          <span>© 2026 Jugendforum Grafing. Alle Rechte vorbehalten.</span>
-          <span>Kontakt: info@jufo-grafing.de</span>
+          <span>© {new Date().getFullYear()} Jugendforum Grafing. Alle Rechte vorbehalten.</span>
+          <span>Kontakt: {contact.email}</span>
           <span>Bildrechte: Alle Fotos sind den jeweiligen Fotograf:innen in der Galerie zugeordnet.</span>
         </div>
       </div>

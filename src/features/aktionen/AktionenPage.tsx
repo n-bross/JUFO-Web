@@ -5,7 +5,10 @@ import { X, Calendar, MapPin, Clock, Users, Send, CheckCircle } from 'lucide-rea
 import { Button } from '@/components/ui/Button';
 import { BrandWatermark } from '@/components/ui/BrandWatermark';
 import { EventCard } from './EventCard';
-import { eventsWithDynamicSpots, formatDate, type JufoEvent } from '@/data/events';
+import { canRegister, formatDate, type JufoEvent } from '@/data/events';
+import { API_ENDPOINTS, NETWORK_ERROR_MESSAGE, getErrorMessage, postJson } from '@/lib/api';
+import { useModalDialog } from '@/lib/useModalDialog';
+import { useEvents } from './useEvents';
 
 type Filter = 'alle' | 'workshop' | 'event' | 'social' | 'sport';
 
@@ -17,47 +20,56 @@ const filterLabels: Record<Filter, string> = {
   sport: 'Sport',
 };
 
+type SubmittedRegistration = { name: string; email: string };
+
 function RegisterModal({
   event,
   onClose,
+  onRegistered,
 }: {
   event: JufoEvent;
   onClose: () => void;
+  onRegistered: () => void;
 }) {
   const [form, setForm] = useState({ name: '', email: '', message: '' });
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<SubmittedRegistration | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Keep the dialog open while a request is pending so its result is not lost.
+  const requestClose = () => {
+    if (!loading) onClose();
+  };
+  const dialogRef = useModalDialog<HTMLDivElement>(requestClose, !loading);
+  const titleId = `register-title-${event.id}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const payload = { name: form.name.trim(), email: form.email.trim(), message: form.message.trim() };
+
+    if (!payload.name) {
+      setError('Bitte gib deinen Namen ein.');
+      return;
+    }
+    if (!canRegister(event)) {
+      setError('Die Anmeldung für dieses Event ist geschlossen.');
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     try {
-      const response = await fetch('/api/event-registrations', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          eventId: event.id,
-          name: form.name,
-          email: form.email,
-          message: form.message,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data?.message ?? 'Anmeldung fehlgeschlagen. Bitte versuche es erneut.');
+      const result = await postJson(API_ENDPOINTS.eventRegistrations, { eventId: event.id, ...payload });
+      if (!result.ok) {
+        setError(getErrorMessage(result.data, 'Anmeldung fehlgeschlagen. Bitte versuche es erneut.'));
+        if (result.status === 409) onRegistered();
         return;
       }
 
-      setSubmitted(true);
+      setSubmitted({ name: payload.name, email: payload.email });
+      onRegistered();
     } catch {
-      setError('Netzwerkfehler. Bitte prüfe deine Verbindung und versuche es erneut.');
+      setError(NETWORK_ERROR_MESSAGE);
     } finally {
       setLoading(false);
     }
@@ -70,18 +82,26 @@ function RegisterModal({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
+        onClick={requestClose}
+        aria-hidden="true"
       />
       <motion.div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
         initial={{ opacity: 0, scale: 0.92, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.92, y: 20 }}
         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        className="relative bg-white rounded-[1.5rem] border-2 border-black shadow-[6px_6px_0_#000] w-full max-w-md overflow-hidden"
+        className="relative bg-white rounded-[1.5rem] border-2 border-black shadow-[6px_6px_0_#000] w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto focus:outline-none"
       >
         <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full hover:bg-black/5 transition-colors z-10"
+          type="button"
+          onClick={requestClose}
+          disabled={loading}
+          className="absolute top-4 right-4 p-2 rounded-full bg-white/90 hover:bg-white transition-colors z-10 disabled:opacity-50"
           aria-label="Schließen"
         >
           <X className="w-5 h-5" />
@@ -93,7 +113,7 @@ function RegisterModal({
               <img src={event.image} alt={event.title} className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
               <div className="absolute bottom-4 left-5 text-white">
-                <h2 className="text-xl font-extrabold">{event.title}</h2>
+                <h2 id={titleId} className="text-xl font-extrabold">{event.title}</h2>
                 <div className="flex items-center gap-3 text-xs mt-1 text-white/80">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5" />
@@ -116,6 +136,7 @@ function RegisterModal({
                   id="name"
                   type="text"
                   required
+                  maxLength={120}
                   value={form.name}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                   className="w-full border-2 border-black rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-yellow transition-shadow"
@@ -124,12 +145,13 @@ function RegisterModal({
               </div>
               <div>
                 <label htmlFor="email" className="block text-xs font-bold mb-1.5 uppercase tracking-wider">
-                  E-Mail Adresse *
+                  E-Mail-Adresse *
                 </label>
                 <input
                   id="email"
                   type="email"
                   required
+                  maxLength={254}
                   value={form.email}
                   onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                   className="w-full border-2 border-black rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-yellow transition-shadow"
@@ -142,6 +164,7 @@ function RegisterModal({
                 </label>
                 <textarea
                   id="message"
+                  maxLength={1000}
                   value={form.message}
                   onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
                   rows={2}
@@ -149,8 +172,8 @@ function RegisterModal({
                   placeholder="Fragen oder Besonderheiten?"
                 />
               </div>
-              {error && <p className="text-xs text-red-600 font-medium">{error}</p>}
-              {event.spotsLeft != null && (
+              {error && <p role="alert" className="text-xs text-red-600 font-medium">{error}</p>}
+              {event.spotsLeft !== undefined && (
                 <p className="text-xs text-black/50 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" />
                   Noch {event.spotsLeft} Plätze verfügbar
@@ -186,10 +209,10 @@ function RegisterModal({
               <CheckCircle className="w-8 h-8 text-green-600" />
             </div>
             <div className="space-y-2">
-              <h3 className="text-xl font-extrabold">Anmeldung erfolgreich!</h3>
+              <h3 id={titleId} className="text-xl font-extrabold">Anmeldung erfolgreich!</h3>
               <p className="text-sm text-black/60 leading-relaxed">
-                Danke, <strong>{form.name}</strong>! Wir haben deine Anmeldung für <strong>{event.title}</strong> erhalten
-                und melden uns per E-Mail an <strong>{form.email}</strong>.
+                Danke, <strong>{submitted.name}</strong>! Wir haben deine Anmeldung für <strong>{event.title}</strong> erhalten
+                und melden uns per E-Mail an <strong>{submitted.email}</strong>.
               </p>
             </div>
             <div className="bg-brand-yellow rounded-xl border-2 border-black p-4 w-full text-left space-y-1.5">
@@ -213,12 +236,11 @@ function RegisterModal({
 
 export default function AktionenPage() {
   const [activeFilter, setActiveFilter] = useState<Filter>('alle');
-  const [registerEvent, setRegisterEvent] = useState<JufoEvent | null>(null);
+  const [registerEventId, setRegisterEventId] = useState<string | null>(null);
+  const { events, refresh } = useEvents();
+  const registerEvent = events.find((e) => e.id === registerEventId) ?? null;
 
-  const filtered =
-    activeFilter === 'alle'
-      ? eventsWithDynamicSpots
-      : eventsWithDynamicSpots.filter((e) => e.category === activeFilter);
+  const filtered = activeFilter === 'alle' ? events : events.filter((e) => e.category === activeFilter);
 
   return (
     <div className="pt-16 min-h-screen">
@@ -251,6 +273,8 @@ export default function AktionenPage() {
             {(Object.keys(filterLabels) as Filter[]).map((f) => (
               <button
                 key={f}
+                type="button"
+                aria-pressed={activeFilter === f}
                 onClick={() => setActiveFilter(f)}
                 className={`px-4 py-2 rounded-full text-sm font-bold border-2 border-black transition-all ${
                   activeFilter === f
@@ -284,7 +308,7 @@ export default function AktionenPage() {
                 <EventCard
                   key={event.id}
                   event={event}
-                  onRegister={setRegisterEvent}
+                  onRegister={(e) => setRegisterEventId(e.id)}
                 />
               ))}
             </motion.div>
@@ -305,7 +329,8 @@ export default function AktionenPage() {
         {registerEvent && (
           <RegisterModal
             event={registerEvent}
-            onClose={() => setRegisterEvent(null)}
+            onClose={() => setRegisterEventId(null)}
+            onRegistered={() => void refresh()}
           />
         )}
       </AnimatePresence>

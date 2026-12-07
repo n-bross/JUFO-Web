@@ -1,4 +1,3 @@
-import { useState } from "react";
 import logoSvg from "@/assets/images/Jugendforum_Logo.svg";
 
 interface LogoProps {
@@ -6,34 +5,20 @@ interface LogoProps {
   size?: number;
 }
 
+/** Hover effects are pure CSS (group-hover), so hovering does not re-render. */
 export function Logo({ className = "", size = 40 }: LogoProps) {
-  const [isHovered, setIsHovered] = useState(false);
-
   return (
     <div
-      className={`relative flex items-center justify-center transition-transform duration-300 ${
-        isHovered ? "scale-110" : "scale-100"
-      } ${className}`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      className={`group relative flex items-center justify-center transition-transform duration-300 hover:scale-110 ${className}`}
       style={{ width: size, height: size }}
     >
-      {/* Animated Background Glow */}
-      <div
-        className={`absolute inset-0 rounded-full bg-brand-yellow blur-sm transition-opacity duration-300 ${
-          isHovered ? "opacity-60" : "opacity-0"
-        }`}
-      />
+      {/* Background glow */}
+      <div className="absolute inset-0 rounded-full bg-brand-yellow blur-sm opacity-0 transition-opacity duration-300 group-hover:opacity-60" />
 
-      {/* Logo Image */}
       <img
         src={logoSvg}
         alt="Jugendforum Grafing Logo"
-        className="relative z-10 w-full h-full object-contain"
-        style={{
-          filter: isHovered ? "drop-shadow(0 0 8px rgba(255, 195, 0, 0.8))" : "none",
-          transition: "filter 0.3s ease",
-        }}
+        className="relative z-10 w-full h-full object-contain transition-[filter] duration-300 group-hover:drop-shadow-[0_0_8px_rgba(255,195,0,0.8)]"
       />
     </div>
   );

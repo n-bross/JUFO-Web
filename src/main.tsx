@@ -10,7 +10,12 @@ import '@fontsource/outfit/700.css'
 import '@fontsource/outfit/800.css'
 import './index.css'
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const rootElement = document.getElementById('root')
+if (!rootElement) {
+  throw new Error('Mount-Punkt fehlt: index.html braucht ein Element mit id="root".')
+}
+
+ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <App />
   </React.StrictMode>,

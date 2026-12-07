@@ -1,4 +1,5 @@
-export type GalleryCategory = 'Events' | 'Workshops' | 'Turniere';
+export const galleryCategoryValues = ['Events', 'Workshops', 'Turniere'] as const;
+export type GalleryCategory = (typeof galleryCategoryValues)[number];
 
 export interface GalleryImage {
   id: string;
@@ -14,7 +15,16 @@ export interface GalleryImage {
   };
 }
 
-export const galleryCategories: Array<GalleryCategory | 'Alle'> = ['Alle', 'Events', 'Workshops', 'Turniere'];
+export const galleryCategories: Array<GalleryCategory | 'Alle'> = ['Alle', ...galleryCategoryValues];
+
+/**
+ * Lokal ausgelieferte Kopie eines Unsplash-Fotos (public/images/unsplash), damit beim Seitenaufruf
+ * keine Anfrage an Drittanbieter-Server entsteht. `src` und `webp` zeigen immer auf dasselbe Foto.
+ */
+export function unsplashImage(photoId: string, alt: string): GalleryImage['image'] {
+  const src = `/images/unsplash/${photoId}-w1400.webp`;
+  return { src, webp: src, alt };
+}
 
 export const galleryImages: GalleryImage[] = [
   {
@@ -24,11 +34,7 @@ export const galleryImages: GalleryImage[] = [
     photographer: 'Mia Schneider',
     event: 'Jufo Sommerfest',
     category: 'Events',
-    image: {
-      src: '/images/unsplash/photo-1529156069898-49953e39b3ac-w1400.webp',
-      webp: '/images/unsplash/photo-1529156069898-49953e39b3ac-w1400.webp',
-      alt: 'Jugendliche feiern gemeinsam auf einem Stadtfest',
-    },
+    image: unsplashImage('photo-1529156069898-49953e39b3ac', 'Jugendliche feiern gemeinsam auf einem Stadtfest'),
   },
   {
     id: 'w-1',
@@ -37,11 +43,7 @@ export const galleryImages: GalleryImage[] = [
     photographer: 'Noah Bauer',
     event: 'Workshop-Woche',
     category: 'Workshops',
-    image: {
-      src: '/images/unsplash/photo-1517048676732-d65bc937f952-w1400.webp',
-      webp: '/images/unsplash/photo-1517048676732-d65bc937f952-w1400.webp',
-      alt: 'Team arbeitet an Post-its in einem Workshopraum',
-    },
+    image: unsplashImage('photo-1517048676732-d65bc937f952', 'Team arbeitet an Post-its in einem Workshopraum'),
   },
   {
     id: 't-1',
@@ -50,11 +52,7 @@ export const galleryImages: GalleryImage[] = [
     photographer: 'Lea Brandl',
     event: 'Winter Games',
     category: 'Turniere',
-    image: {
-      src: '/images/unsplash/photo-1511882150382-421056c89033-w1400.webp',
-      webp: '/images/unsplash/photo-1511882150382-421056c89033-w1400.webp',
-      alt: 'Spannender Kicker-Moment während eines Jugendturniers',
-    },
+    image: unsplashImage('photo-1511882150382-421056c89033', 'Spannender Kicker-Moment während eines Jugendturniers'),
   },
   {
     id: 'e-2',
@@ -63,11 +61,7 @@ export const galleryImages: GalleryImage[] = [
     photographer: 'Tim Krüger',
     event: 'Sommernächte',
     category: 'Events',
-    image: {
-      src: '/images/unsplash/photo-1478720568477-152d9b164e26-w1400.webp',
-      webp: '/images/unsplash/photo-1478720568477-152d9b164e26-w1400.webp',
-      alt: 'Open-Air Leinwand bei einem Abend-Event',
-    },
+    image: unsplashImage('photo-1478720568477-152d9b164e26', 'Open-Air Leinwand bei einem Abend-Event'),
   },
   {
     id: 'w-2',
@@ -76,11 +70,7 @@ export const galleryImages: GalleryImage[] = [
     photographer: 'Sofia Wagner',
     event: 'Creator Lab',
     category: 'Workshops',
-    image: {
-      src: '/images/unsplash/photo-1552664730-d307ca884978-w1400.webp',
-      webp: '/images/unsplash/photo-1552664730-d307ca884978-w1400.webp',
-      alt: 'Jugendliche diskutieren in einem Medienworkshop',
-    },
+    image: unsplashImage('photo-1552664730-d307ca884978', 'Jugendliche diskutieren in einem Medienworkshop'),
   },
   {
     id: 't-2',
@@ -89,11 +79,7 @@ export const galleryImages: GalleryImage[] = [
     photographer: 'Lukas Huber',
     event: 'Sport am See',
     category: 'Turniere',
-    image: {
-      src: '/images/unsplash/photo-1547347298-4074fc3086f0-w1400.webp',
-      webp: '/images/unsplash/photo-1547347298-4074fc3086f0-w1400.webp',
-      alt: 'Volleyballspiel bei einem Outdoor-Turnier',
-    },
+    image: unsplashImage('photo-1547347298-4074fc3086f0', 'Volleyballspiel bei einem Outdoor-Turnier'),
   },
   {
     id: 'e-3',
@@ -102,11 +88,7 @@ export const galleryImages: GalleryImage[] = [
     photographer: 'Julia Reiter',
     event: 'Stadtgespräch',
     category: 'Events',
-    image: {
-      src: '/images/unsplash/photo-1494172961521-33799ddd43a5-w1400.webp',
-      webp: '/images/unsplash/photo-1494172961521-33799ddd43a5-w1400.webp',
-      alt: 'Jugendliche im Gespräch bei einer öffentlichen Diskussion',
-    },
+    image: unsplashImage('photo-1494172961521-33799ddd43a5', 'Jugendliche im Gespräch bei einer öffentlichen Diskussion'),
   },
   {
     id: 'w-3',
@@ -115,11 +97,7 @@ export const galleryImages: GalleryImage[] = [
     photographer: 'Anton Meier',
     event: 'Medienwerkstatt',
     category: 'Workshops',
-    image: {
-      src: '/images/unsplash/photo-1589903308904-1010c2294adc-w1400.webp',
-      webp: '/images/unsplash/photo-1589903308904-1010c2294adc-w1400.webp',
-      alt: 'Podcast-Aufnahme mit Mikrofonen in einem Workshop',
-    },
+    image: unsplashImage('photo-1589903308904-1010c2294adc', 'Podcast-Aufnahme mit Mikrofonen in einem Workshop'),
   },
   {
     id: 't-3',
@@ -128,10 +106,6 @@ export const galleryImages: GalleryImage[] = [
     photographer: 'Emilia Haas',
     event: 'Gaming Night',
     category: 'Turniere',
-    image: {
-      src: '/images/unsplash/photo-1542751371-adc38448a05e-w1400.webp',
-      webp: '/images/unsplash/photo-1542751371-adc38448a05e-w1400.webp',
-      alt: 'Gaming-Stationen bei einem Jugendturnier',
-    },
+    image: unsplashImage('photo-1542751371-adc38448a05e', 'Gaming-Stationen bei einem Jugendturnier'),
   },
 ];
