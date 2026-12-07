@@ -93,8 +93,9 @@ export default function DatenschutzPage() {
                   <>
                     <strong>Missbrauchsschutz:</strong> Zum Schutz vor Spam zählen wir, wie viele Anfragen von deiner
                     IP-Adresse kommen. Dafür wird die IP-Adresse (bzw. ein daraus mit geheimem Schlüssel gebildeter Hashwert)
-                    zusammen mit einem Zähler für die Dauer des Zählfensters (10 Minuten) in unserer Datenbank gespeichert und
-                    danach automatisch gelöscht; Rechtsgrundlage Art. 6 Abs. 1 lit. f DSGVO.
+                    zusammen mit einem Zähler in unserer Datenbank gespeichert. Der Zähler gilt für ein Zählfenster von
+                    standardmäßig 10 Minuten; abgelaufene Einträge entfernt ein täglicher automatischer Löschlauf, also
+                    spätestens etwa 24 Stunden nach Ende des Zählfensters. Rechtsgrundlage Art. 6 Abs. 1 lit. f DSGVO.
                   </>,
                   <>
                     <strong>Empfänger / Auftragsverarbeiter:</strong> Vercel (Hosting, s. o.), {processorDb}
@@ -129,8 +130,9 @@ export default function DatenschutzPage() {
                 16-Jährigen zusätzlich deine Bestätigung, dass deine Eltern bzw. Erziehungsberechtigten einverstanden sind
                 (mit Zeitstempel), sowie ggf. einen mit geheimem Schlüssel gebildeten Hashwert (HMAC-SHA-256) deiner
                 IP-Adresse als Nachweis der Einwilligung und zum Schutz vor Missbrauch. Außerdem zählen wir zum Spam-Schutz
-                die Bewerbungen pro IP-Adresse (bzw. deren Hashwert) für die Dauer von einer Stunde; danach wird der
-                Zählereintrag automatisch gelöscht.
+                die Bewerbungen pro IP-Adresse (bzw. deren Hashwert) in einem Zählfenster von standardmäßig einer Stunde;
+                abgelaufene Zählereinträge entfernt ein täglicher automatischer Löschlauf, also spätestens etwa 24 Stunden
+                nach Ende des Zählfensters.
               </p>
               <List
                 items={[
@@ -147,10 +149,11 @@ export default function DatenschutzPage() {
                     Jugendforums haben nur die Personen Zugriff, die Bewerbungen bearbeiten.
                   </>,
                   <>
-                    <strong>Speicherdauer:</strong> Bei einer Absage werden deine Daten 6 Monate nach der Absage automatisch
-                    gelöscht; wenn du dich gegen das Mitmachen entscheidest, löschen wir sie spätestens 6 Monate nach Abschluss
-                    des Verfahrens. Wenn du mitmachst, speichern wir sie für die Dauer deiner Mitwirkung und löschen sie
-                    spätestens 6 Monate nach deinem Ausscheiden.
+                    <strong>Speicherdauer:</strong> Bei einer Absage werden deine Daten spätestens 6 Monate nach der Absage
+                    automatisch gelöscht. Wenn du dich gegen das Mitmachen entscheidest oder später ausscheidest, löschen wir
+                    deine Bewerbung von Hand, spätestens 6 Monate nach Abschluss des Verfahrens bzw. nach deinem Ausscheiden;
+                    dafür prüfen wir den Bestand regelmäßig. Solange du mitmachst, speichern wir sie für die Dauer deiner
+                    Mitwirkung.
                   </>,
                 ]}
               />

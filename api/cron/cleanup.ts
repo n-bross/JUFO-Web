@@ -1,6 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
 import { getPool } from '../_lib/db.js';
-import { events } from '../../src/data/events.js';
 
 /**
  * Automatische Löschung nach den Fristen der Datenschutzerklärung.
@@ -9,9 +8,9 @@ import { events } from '../../src/data/events.js';
  *
  * - Rate-Limit-Zähler: nach Ablauf ihres Zählfensters
  * - Kontaktanfragen: 6 Monate nach Eingang
- * - Event-Anmeldungen: 3 Monate nach dem Event-Datum
- *   (Event ohne bekanntes Datum: 12 Monate nach der Anmeldung)
- * - Bewerbungen mit Status „rejected“: 6 Monate nach der Absage (status_changed_at, per Trigger gepflegt)
+ * - Event-Anmeldungen: 3 Monate nach events.starts_at (Quelle der Wahrheit ist die DB, nicht das Frontend)
+ * - Bewerbungen mit Status „rejected“: 6 Monate nach der Absage (status_changed_at, per Trigger gepflegt;
+ *   Altfälle ohne Zeitstempel ab created_at, also nie später als zugesagt). Rückzug/Ausscheiden: manuell.
  */
 
 type ApiRequest = { method?: string; headers: Record<string, string | string[] | undefined> };
@@ -33,20 +32,6 @@ const isAuthorized = (req: ApiRequest, secret: string) => {
 const tableExists = async (name: string) => {
   const r = await getPool().query('SELECT to_regclass($1) IS NOT NULL AS ok', [`public.${name}`]);
   return r.rows[0]?.ok === true;
-};
-
-/** Event-IDs aus src/data/events.ts, deren Datum mehr als 3 Monate zurückliegt bzw. die (noch) aktuell sind. */
-const splitEventsByRetention = (now: Date) => {
-  const cutoff = new Date(now);
-  cutoff.setMonth(cutoff.getMonth() - 3);
-  const expired: string[] = [];
-  const known: string[] = [];
-  for (const event of events) {
-    known.push(event.id);
-    const date = new Date(`${event.date}T23:59:59`);
-    if (!Number.isNaN(date.getTime()) && date < cutoff) expired.push(event.id);
-  }
-  return { expired, known };
 };
 
 /** Spalten + Trigger aus db/migrations/006_retention.sql, idempotent. */
@@ -71,9 +56,10 @@ const ensureApplicationsRetentionSchema = async () => {
       BEFORE UPDATE OF status ON applications
       FOR EACH ROW EXECUTE FUNCTION applications_touch_status_changed_at()`);
   }
-  // Absagen aus der Zeit vor dem Trigger: Frist ab jetzt laufen lassen (nie früher löschen als zugesagt).
+  // Absagen aus der Zeit vor dem Trigger: Absagedatum unbekannt, frühestmögliches Datum (Eingang) verwenden,
+  // damit die Frist „spätestens 6 Monate nach der Absage“ eingehalten wird.
   await pool.query(
-    `UPDATE applications SET status_changed_at = NOW() WHERE status = 'rejected' AND status_changed_at IS NULL`,
+    `UPDATE applications SET status_changed_at = created_at WHERE status = 'rejected' AND status_changed_at IS NULL`,
   );
 };
 
@@ -92,14 +78,12 @@ const cleanup = async () => {
   }
 
   if (await tableExists('event_registrations')) {
-    const { expired, known } = splitEventsByRetention(new Date());
-    const r1 = await pool.query('DELETE FROM event_registrations WHERE event_id = ANY($1::text[])', [expired]);
-    const r2 = await pool.query(
-      `DELETE FROM event_registrations
-        WHERE NOT (event_id = ANY($1::text[])) AND created_at < NOW() - INTERVAL '12 months'`,
-      [known],
+    const r = await pool.query(
+      `DELETE FROM event_registrations r
+        USING events e
+        WHERE e.id = r.event_id AND e.starts_at < NOW() - INTERVAL '3 months'`,
     );
-    result.eventRegistrations = (r1.rowCount ?? 0) + (r2.rowCount ?? 0);
+    result.eventRegistrations = r.rowCount ?? 0;
   }
 
   if (await tableExists('applications')) {
