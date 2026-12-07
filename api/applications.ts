@@ -1,10 +1,10 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
-import { applicationStatuses, isApplicationStatus } from '../src/types/application';
-import type { ApplicationInput, ApplicationStatus } from '../src/types/application';
-import { validateApplicationPayload } from '../src/server/applications';
+import { applicationStatuses, isApplicationStatus } from '../src/types/application.js';
+import type { ApplicationInput, ApplicationStatus } from '../src/types/application.js';
+import { validateApplicationPayload } from '../src/server/applications.js';
 import { getPool } from './_lib/db.js';
-import { consumeRateLimit, getClientIp, hashClientIdentifier, readPositiveIntEnv } from './_lib/http';
-import type { ApiRequest, ApiResponse } from './_lib/http';
+import { consumeRateLimit, getClientIp, hashClientIdentifier, readPositiveIntEnv } from './_lib/http.js';
+import type { ApiRequest, ApiResponse } from './_lib/http.js';
 
 // Schema: db/migrations/003_applications.sql + 004 + 005 + 006 (apply before serving traffic).
 // Die Spalten aus 006 (parental_consent_timestamp, status_changed_at) werden zusätzlich einmal pro
@@ -37,7 +37,7 @@ const isUndefinedColumn = (error: unknown) => (error as { code?: unknown } | nul
 
 let retentionColumnsTried = false;
 
-/** Spalten aus 006_retention.sql nachziehen (einmal pro Instanz, Fehler werden nur geloggt). */
+/** Schemaanpassungen aus 004/006 idempotent nachziehen (einmal pro Instanz, Fehler werden nur geloggt). */
 const ensureRetentionColumns = async () => {
   if (retentionColumnsTried) return;
   retentionColumnsTried = true;
@@ -49,6 +49,12 @@ const ensureRetentionColumns = async () => {
     `);
   } catch (error) {
     console.warn('applications: migration 006 columns not applied', { code: (error as { code?: string })?.code });
+  }
+  try {
+    // Aus 004_applications_consent_ip.sql: ohne IP_HASH_SECRET wird ip_hash = NULL gespeichert.
+    await getPool().query('ALTER TABLE applications ALTER COLUMN ip_hash DROP NOT NULL');
+  } catch (error) {
+    console.warn('applications: ip_hash NOT NULL not dropped', { code: (error as { code?: string })?.code });
   }
 };
 

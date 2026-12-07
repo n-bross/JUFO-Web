@@ -1,7 +1,7 @@
-import { contactFieldLimits, findContactLengthError } from '../src/lib/contact-policy';
+import { contactFieldLimits, findContactLengthError } from '../src/lib/contact-policy.js';
 import { getPool } from './_lib/db.js';
-import { consumeRateLimit, getClientIp, readPositiveIntEnv } from './_lib/http';
-import type { ApiRequest, ApiResponse } from './_lib/http';
+import { consumeRateLimit, getClientIp, readPositiveIntEnv } from './_lib/http.js';
+import type { ApiRequest, ApiResponse } from './_lib/http.js';
 
 // Schema: db/migrations/002_contact_requests.sql + 005_rate_limits.sql (apply before serving traffic).
 

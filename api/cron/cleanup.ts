@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { getPool } from '../_lib/db.js';
-import { events } from '../../src/data/events';
+import { events } from '../../src/data/events.js';
 
 /**
  * Automatische Löschung nach den Fristen der Datenschutzerklärung.

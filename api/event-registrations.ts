@@ -1,6 +1,6 @@
 import { getPool } from './_lib/db.js';
-import type { ApiRequest, ApiResponse } from './_lib/http';
-import type { EventAvailability } from '../src/data/events';
+import type { ApiRequest, ApiResponse } from './_lib/http.js';
+import type { EventAvailability } from '../src/data/events.js';
 
 // Schema: db/migrations/000_events.sql + 001_event_registrations.sql.
 

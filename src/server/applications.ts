@@ -1,6 +1,6 @@
-import { membership } from '../data/organization';
-import { PARENTAL_CONSENT_AGE } from '../types/application';
-import type { ApplicationInput } from '../types/application';
+import { membership } from '../data/organization.js';
+import { PARENTAL_CONSENT_AGE } from '../types/application.js';
+import type { ApplicationInput } from '../types/application.js';
 
 /** Shared validation for membership applications (used by `api/applications.ts`). */
 

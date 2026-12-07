@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateApplicationPayload } from './applications';
+import { validateApplicationPayload } from './applications.js';
 
 const valid = {
   vorname: 'Max',

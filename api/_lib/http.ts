@@ -54,15 +54,25 @@ export async function consumeRateLimit(scope: string, clientIp: string, max: num
   const key = `${scope}:${hashClientIdentifier(clientIp) ?? (clientIp || 'unknown')}`;
   const pool = getPool();
 
-  const result = await pool.query<{ count: number }>(
-    `INSERT INTO rate_limits (key, count, reset_at)
-     VALUES ($1, 1, NOW() + ($2::bigint * INTERVAL '1 millisecond'))
-     ON CONFLICT (key) DO UPDATE SET
-       count = CASE WHEN rate_limits.reset_at <= NOW() THEN 1 ELSE rate_limits.count + 1 END,
-       reset_at = CASE WHEN rate_limits.reset_at <= NOW() THEN EXCLUDED.reset_at ELSE rate_limits.reset_at END
-     RETURNING count`,
-    [key, windowMs],
-  );
+  let result;
+  try {
+    result = await pool.query<{ count: number }>(
+      `INSERT INTO rate_limits (key, count, reset_at)
+       VALUES ($1, 1, NOW() + ($2::bigint * INTERVAL '1 millisecond'))
+       ON CONFLICT (key) DO UPDATE SET
+         count = CASE WHEN rate_limits.reset_at <= NOW() THEN 1 ELSE rate_limits.count + 1 END,
+         reset_at = CASE WHEN rate_limits.reset_at <= NOW() THEN EXCLUDED.reset_at ELSE rate_limits.reset_at END
+       RETURNING count`,
+      [key, windowMs],
+    );
+  } catch (error) {
+    // Tabelle aus 005_rate_limits.sql fehlt (SQLSTATE 42P01): Formular nicht blockieren, nur warnen.
+    if ((error as { code?: unknown } | null)?.code === '42P01') {
+      console.warn('rate_limits table missing; apply db/migrations/005_rate_limits.sql');
+      return true;
+    }
+    throw error;
+  }
 
   if (Math.random() < 0.02) {
     pool.query('DELETE FROM rate_limits WHERE reset_at < NOW()').catch(() => undefined);
