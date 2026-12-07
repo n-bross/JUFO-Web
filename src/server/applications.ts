@@ -1,5 +1,6 @@
-import { membership } from '../data/organization';
-import type { ApplicationInput } from '../types/application';
+import { membership } from '../data/organization.js';
+import { PARENTAL_CONSENT_AGE } from '../types/application.js';
+import type { ApplicationInput } from '../types/application.js';
 
 /** Shared validation for membership applications (used by `api/applications.ts`). */
 
@@ -55,6 +56,11 @@ export const validateApplicationPayload = (payload: unknown): ValidationResult =
   }
   if (data.consent !== true) errors.push('Datenschutzeinwilligung ist erforderlich.');
 
+  const needsParentalConsent = !Number.isNaN(alter) && alter < PARENTAL_CONSENT_AGE;
+  if (needsParentalConsent && data.parentalConsent !== true) {
+    errors.push('Unter 16 Jahren ist das Einverständnis deiner Eltern bzw. Erziehungsberechtigten erforderlich.');
+  }
+
   if (errors.length > 0) return { success: false, errors };
 
   return {
@@ -67,6 +73,7 @@ export const validateApplicationPayload = (payload: unknown): ValidationResult =
       wohnort: (data.wohnort as string).trim(),
       motivation: (data.motivation as string).trim(),
       consent: true,
+      parentalConsent: needsParentalConsent,
     },
   };
 };

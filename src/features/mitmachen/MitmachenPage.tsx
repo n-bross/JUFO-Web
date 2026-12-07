@@ -1,8 +1,10 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle, Send, Star, Users, Calendar, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { BrandWatermark } from '@/components/ui/BrandWatermark';
+import { PARENTAL_CONSENT_AGE } from '@/types/application';
 import { membership } from '@/data/organization';
 import { applicationLimits } from '@/server/applications';
 import { API_ENDPOINTS, NETWORK_ERROR_MESSAGE, getErrorMessage, postJson } from '@/lib/api';
@@ -22,6 +24,7 @@ type FormState = {
   wohnort: string;
   motivation: string;
   consent: boolean;
+  parentalConsent: boolean;
 };
 
 const initialForm: FormState = {
@@ -32,6 +35,7 @@ const initialForm: FormState = {
   wohnort: '',
   motivation: '',
   consent: false,
+  parentalConsent: false,
 };
 
 const ageOptions = Array.from({ length: membership.maxAge - membership.minAge + 1 }, (_, i) => membership.minAge + i);
@@ -41,6 +45,7 @@ type SubmittedApplication = { vorname: string; email: string };
 export default function MitmachenPage() {
   const [form, setForm] = useState<FormState>(initialForm);
   const [submitted, setSubmitted] = useState<SubmittedApplication | null>(null);
+  const needsParentalConsent = form.alter !== '' && Number(form.alter) < PARENTAL_CONSENT_AGE;
   const confirmationRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -65,7 +70,7 @@ export default function MitmachenPage() {
     setErrorMessage(null);
     setLoading(true);
 
-    const payload = { ...form };
+    const payload = { ...form, parentalConsent: needsParentalConsent && form.parentalConsent };
     try {
       const result = await postJson(API_ENDPOINTS.applications, payload);
       if (!result.ok) {
@@ -295,10 +300,30 @@ export default function MitmachenPage() {
                       className="mt-0.5 w-4 h-4 border-2 border-black rounded accent-brand-yellow"
                     />
                     <label htmlFor="consent" className="text-xs text-black/60 leading-relaxed">
-                      Ich stimme zu, dass meine Daten zur Bearbeitung meiner Bewerbung gespeichert werden.
-                      Die Daten werden nicht an Dritte weitergegeben. *
+                      Ich willige ein, dass meine Angaben zur Bearbeitung meiner Bewerbung gespeichert und
+                      verarbeitet werden. Die Einwilligung kann ich jederzeit widerrufen. Details stehen in der{' '}
+                      <Link to="/datenschutz" className="underline underline-offset-2">Datenschutzerklärung</Link>.
+                      Du bist unter 16? Dann sprich bitte vorher mit deinen Eltern. *
                     </label>
                   </div>
+
+                  {needsParentalConsent ? (
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        name="parentalConsent"
+                        id="parentalConsent"
+                        required
+                        checked={form.parentalConsent}
+                        onChange={handleChange}
+                        className="mt-0.5 w-4 h-4 border-2 border-black rounded accent-brand-yellow"
+                      />
+                      <label htmlFor="parentalConsent" className="text-xs text-black/60 leading-relaxed">
+                        Meine Eltern bzw. Erziehungsberechtigten sind mit der Bewerbung und der Verarbeitung meiner Daten
+                        einverstanden. *
+                      </label>
+                    </div>
+                  ) : null}
 
 
                   {errorMessage && (

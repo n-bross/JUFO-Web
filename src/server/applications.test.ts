@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateApplicationPayload } from './applications';
+import { validateApplicationPayload } from './applications.js';
 
 const valid = {
   vorname: 'Max',
@@ -14,7 +14,18 @@ const valid = {
 describe('validateApplicationPayload', () => {
   it('accepts a valid application and normalises it', () => {
     const result = validateApplicationPayload({ ...valid, vorname: '  Max  ' });
-    expect(result).toEqual({ success: true, data: { ...valid, vorname: 'Max' } });
+    expect(result).toEqual({ success: true, data: { ...valid, vorname: 'Max', parentalConsent: false } });
+  });
+
+  it('requires parental consent under 16', () => {
+    expect(validateApplicationPayload({ ...valid, alter: '15' }).success).toBe(false);
+    const result = validateApplicationPayload({ ...valid, alter: '15', parentalConsent: true });
+    expect(result).toEqual({ success: true, data: { ...valid, alter: '15', parentalConsent: true } });
+  });
+
+  it('ignores parental consent from 16 on', () => {
+    const result = validateApplicationPayload({ ...valid, alter: '16', parentalConsent: true });
+    expect(result).toEqual({ success: true, data: { ...valid, alter: '16', parentalConsent: false } });
   });
 
   it.each(['18years', '18.5', '', ' ', '1e1'])('rejects non-integer age %j', (alter) => {

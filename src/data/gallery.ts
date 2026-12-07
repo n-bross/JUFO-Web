@@ -17,13 +17,13 @@ export interface GalleryImage {
 
 export const galleryCategories: Array<GalleryCategory | 'Alle'> = ['Alle', ...galleryCategoryValues];
 
-const UNSPLASH_BASE = 'https://images.unsplash.com';
-const UNSPLASH_PARAMS = 'auto=format&fit=crop&w=1400&q=80';
-
-/** Builds both URLs from one photo id so `src` and `webp` can never point to different photos. */
+/**
+ * Lokal ausgelieferte Kopie eines Unsplash-Fotos (public/images/unsplash), damit beim Seitenaufruf
+ * keine Anfrage an Drittanbieter-Server entsteht. `src` und `webp` zeigen immer auf dasselbe Foto.
+ */
 export function unsplashImage(photoId: string, alt: string): GalleryImage['image'] {
-  const src = `${UNSPLASH_BASE}/${photoId}?${UNSPLASH_PARAMS}`;
-  return { src, webp: `${src}&fm=webp`, alt };
+  const src = `/images/unsplash/${photoId}-w1400.webp`;
+  return { src, webp: src, alt };
 }
 
 export const galleryImages: GalleryImage[] = [

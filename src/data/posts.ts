@@ -25,7 +25,7 @@ const seedPosts: Post[] = [
     content:
       'Wir starten mit frischen Ideen in das neue Jahr. In mehreren Workshops sammeln wir eure Vorschläge für Grafing und setzen erste Projekte direkt gemeinsam um.',
     cover_image:
-      'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=80',
+      '/images/unsplash/photo-1521737604893-d14cc237f11d-w1200.webp',
     published_at: '2026-04-10T09:30:00.000Z',
     author: 'JuFo Team',
     status: 'published',
@@ -74,7 +74,16 @@ export function getPosts(): Post[] {
 
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isPost) : seedPosts;
+    if (!Array.isArray(parsed)) return seedPosts;
+    // Ältere Browser-Speicherstände verweisen beim Beispielbeitrag noch auf ein extern gehostetes
+    // Titelbild. Beim Lesen auf die lokal ausgelieferte Datei umstellen (ohne Schreiben, render-sicher),
+    // damit kein Request an einen Drittanbieter entsteht.
+    return parsed.filter(isPost).map((post) => {
+      const seed = seedPosts.find((s) => s.id === post.id && s.slug === post.slug);
+      return seed && /^https?:\/\//.test(post.cover_image) && post.cover_image !== seed.cover_image
+        ? { ...post, cover_image: seed.cover_image }
+        : post;
+    });
   } catch {
     return seedPosts;
   }

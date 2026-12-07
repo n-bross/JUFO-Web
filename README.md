@@ -69,6 +69,7 @@ RESEND_API_KEY="re_..."
 CONTACT_TEAM_EMAIL="team@jugendforum-grafing.de"
 CONTACT_FROM_EMAIL="Kontaktformular <noreply@jugendforum-grafing.de>"  # verifizierter Resend-Absender, sonst keine Benachrichtigung
 IP_HASH_SECRET="langes-zufälliges-geheimnis"  # optional: HMAC für IP-Nachweis/Rate-Limit-Schlüssel; ohne Secret wird kein IP-Hash gespeichert
+CRON_SECRET="langes-zufälliges-geheimnis"  # für den täglichen Löschlauf /api/cron/cleanup (ohne Secret: 503, keine automatische Löschung)
 # optional:
 # TRUST_PROXY_FORWARDED_FOR="true"            # nur hinter einem Proxy, der X-Forwarded-For überschreibt (Vercel: nicht nötig)
 # CONTACT_RATE_LIMIT_MAX=5 / CONTACT_RATE_LIMIT_WINDOW_MS=600000
