@@ -21,8 +21,12 @@ export const operator = {
  * ablesen lassen (DATABASE_URL ist eine generische PostgreSQL-Verbindung).
  */
 export const privacyConfig = {
-  /** Anbieter + Serverregion der PostgreSQL-Datenbank, z. B. "Neon Inc., USA (Region AWS eu-central-1, Frankfurt)". */
-  datenbankAnbieter: '{{DATENBANK_ANBIETER}}',
+  /**
+   * Anbieter + Serverregion der PostgreSQL-Datenbank, z. B. "Neon Inc., USA (Region AWS eu-central-1, Frankfurt)".
+   * TODO(Betreiber): Anbieter nachtragen. Solange `null`, nennt die Datenschutzerklärung
+   * neutral „einen externen Hosting-Dienstleister" (Anbieter ließ sich aus Repo/Config nicht ermitteln).
+   */
+  datenbankAnbieter: null as string | null,
   /**
    * Ob Kontaktanfragen zusätzlich per E-Mail über Resend zugestellt werden
    * (nur aktiv, wenn RESEND_API_KEY und CONTACT_TEAM_EMAIL in Vercel gesetzt sind).

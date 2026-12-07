@@ -12,7 +12,9 @@ const List = ({ items }: { items: React.ReactNode[] }) => (
 );
 
 
-const processorDb = `${privacyConfig.datenbankAnbieter} (Datenbank-Hosting)`;
+const processorDb = privacyConfig.datenbankAnbieter
+  ? `${privacyConfig.datenbankAnbieter} (Datenbank-Hosting)`
+  : 'der Hosting-Dienstleister unserer Datenbank (s. Abschnitt 2)';
 
 export default function DatenschutzPage() {
   return (
@@ -58,6 +60,13 @@ export default function DatenschutzPage() {
                 unter dem EU-US Data Privacy Framework zertifiziert (Angemessenheitsbeschluss der EU-Kommission, Art. 45
                 DSGVO). Die Logfiles werden von Vercel nur für einen begrenzten Zeitraum gespeichert und danach automatisch
                 gelöscht.
+              </p>
+              <p>
+                Die über die Formulare übermittelten Daten werden in einer PostgreSQL-Datenbank
+                {privacyConfig.datenbankAnbieter ? ` bei ${privacyConfig.datenbankAnbieter}` : ' bei einem externen Hosting-Dienstleister'}{' '}
+                gespeichert, der als Auftragsverarbeiter gemäß Art. 28 DSGVO tätig ist. Sofern Daten dabei in Drittländer
+                (z. B. die USA) übermittelt werden, erfolgt dies auf Grundlage des EU-US Data Privacy Framework bzw. von
+                EU-Standardvertragsklauseln (Art. 45, 46 DSGVO).
               </p>
             </div>
           ),
