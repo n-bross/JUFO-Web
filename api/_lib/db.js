@@ -18,7 +18,9 @@ export function normalizeConnectionString(connectionString, isProduction) {
   const sslmode = url.searchParams.get('sslmode');
   const ssl = url.searchParams.get('ssl');
   if (sslmode === 'disable' || sslmode === 'allow' || sslmode === 'prefer' || ssl === 'false' || ssl === '0') {
-    throw new Error('DATABASE_URL darf TLS in Produktion nicht abschwächen (sslmode/ssl entfernen).');
+    throw Object.assign(new Error('DATABASE_URL darf TLS in Produktion nicht abschwächen (sslmode/ssl entfernen).'), {
+      code: 'DATABASE_URL_INSECURE_TLS',
+    });
   }
   for (const param of SSL_URL_PARAMS) url.searchParams.delete(param);
   return url.toString();
@@ -26,7 +28,7 @@ export function normalizeConnectionString(connectionString, isProduction) {
 
 export function getPool() {
   if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL ist nicht gesetzt.');
+    throw Object.assign(new Error('DATABASE_URL ist nicht gesetzt.'), { code: 'DATABASE_URL_MISSING' });
   }
 
   if (!pool) {

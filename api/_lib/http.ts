@@ -46,6 +46,15 @@ export function hashClientIdentifier(value: string): string | null {
   return createHmac('sha256', secret).update(value).digest('hex');
 }
 
+/** Schema/Konfiguration fehlt: Anfrage mit 503 ablehnen (später erneut versuchbar). */
+export class ServiceUnavailableError extends Error {
+  readonly code = 'SERVICE_UNAVAILABLE';
+  constructor(message: string) {
+    super(message);
+    this.name = 'ServiceUnavailableError';
+  }
+}
+
 /**
  * Fixed-window rate limit backed by Postgres, so the quota is shared across serverless
  * instances and survives cold starts. Expired rows are pruned opportunistically.
@@ -66,10 +75,9 @@ export async function consumeRateLimit(scope: string, clientIp: string, max: num
       [key, windowMs],
     );
   } catch (error) {
-    // Tabelle aus 005_rate_limits.sql fehlt (SQLSTATE 42P01): Formular nicht blockieren, nur warnen.
+    // Tabelle aus 005_rate_limits.sql fehlt (SQLSTATE 42P01): fail closed statt ungedrosselt annehmen.
     if ((error as { code?: unknown } | null)?.code === '42P01') {
-      console.warn('rate_limits table missing; apply db/migrations/005_rate_limits.sql');
-      return true;
+      throw new ServiceUnavailableError('rate_limits table missing; apply db/migrations/005_rate_limits.sql');
     }
     throw error;
   }
@@ -94,14 +102,14 @@ export function readPositiveIntEnv(name: string, fallback: number): number {
 }
 
 /**
- * Technische Fehlerangaben fürs Log, ohne Formulardaten: SQLSTATE-Code bzw. Fehlertyp und
- * eine gekürzte Meldung (z. B. „DATABASE_URL ist nicht gesetzt.“ oder Verbindungs-/TLS-Fehler).
+ * Technische Fehlerangaben fürs Log: nur Code (SQLSTATE, Node-Fehlercode oder eigener Code wie
+ * DATABASE_URL_MISSING) und Fehlertyp. Bewusst keine Meldung: Postgres-/Verbindungsfehler können
+ * Formularwerte oder Konfiguration enthalten.
  */
-export function describeError(error: unknown): { code?: string; name?: string; reason?: string } {
-  const e = error as { code?: unknown; name?: unknown; message?: unknown } | null;
+export function describeError(error: unknown): { code?: string; name?: string } {
+  const e = error as { code?: unknown; name?: unknown } | null;
   return {
     code: typeof e?.code === 'string' ? e.code : undefined,
     name: typeof e?.name === 'string' ? e.name : undefined,
-    reason: typeof e?.message === 'string' ? e.message.slice(0, 160) : undefined,
   };
 }

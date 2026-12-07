@@ -3,12 +3,19 @@ import { applicationStatuses, isApplicationStatus } from '../src/types/applicati
 import type { ApplicationInput, ApplicationStatus } from '../src/types/application.js';
 import { validateApplicationPayload } from '../src/server/applications.js';
 import { getPool } from './_lib/db.js';
-import { consumeRateLimit, describeError, getClientIp, hashClientIdentifier, readPositiveIntEnv } from './_lib/http.js';
+import {
+  ServiceUnavailableError,
+  consumeRateLimit,
+  describeError,
+  getClientIp,
+  hashClientIdentifier,
+  readPositiveIntEnv,
+} from './_lib/http.js';
 import type { ApiRequest, ApiResponse } from './_lib/http.js';
 
 // Schema: db/migrations/003_applications.sql + 004 + 005 + 006 (apply before serving traffic).
 // Die Spalten aus 006 (parental_consent_timestamp, status_changed_at) werden zusätzlich einmal pro
-// Instanz idempotent nachgezogen; fehlen sie trotzdem, funktionieren Bewerbungen weiter (Fallbacks unten).
+// Instanz idempotent nachgezogen; fehlen sie trotzdem, werden Bewerbungen mit Elterneinverständnis mit 503 abgelehnt.
 
 const RATE_LIMIT_MAX = readPositiveIntEnv('APPLICATION_RATE_LIMIT_MAX', 5);
 const RATE_LIMIT_WINDOW_MS = readPositiveIntEnv('APPLICATION_RATE_LIMIT_WINDOW_MS', 60 * 60 * 1000);
@@ -89,8 +96,10 @@ const createApplication = async (input: ApplicationInput, clientIp: string) => {
     );
   } catch (error) {
     if (!isUndefinedColumn(error)) throw error;
-    // Spalte fehlt noch: Bewerbung trotzdem speichern, nur ohne Zeitstempel des Elterneinverständnisses.
-    console.warn('applications: parental_consent_timestamp missing, storing without it');
+    // Spalte fehlt noch: Elterneinverständnis muss nachweisbar gespeichert werden, sonst nicht annehmen.
+    if (input.parentalConsent) {
+      throw new ServiceUnavailableError('parental_consent_timestamp missing; apply db/migrations/006_retention.sql');
+    }
     await getPool().query(
       `INSERT INTO applications (
          id, created_at, consent_timestamp, ip_hash, status,
@@ -187,6 +196,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   } catch (error) {
     // Log only technical details, never applicant data or credentials.
     console.error('applications api error', { method: req.method, ...describeError(error) });
+    if (error instanceof ServiceUnavailableError) {
+      res.setHeader('Retry-After', '600');
+      return res.status(503).json({ message: 'Bewerbungen sind gerade nicht möglich. Bitte versuche es später erneut.' });
+    }
     return res.status(500).json({ message: 'Interner Serverfehler. Bitte versuche es später erneut.' });
   }
 
