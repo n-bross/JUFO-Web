@@ -3,7 +3,7 @@ import { applicationStatuses, isApplicationStatus } from '../src/types/applicati
 import type { ApplicationInput, ApplicationStatus } from '../src/types/application.js';
 import { validateApplicationPayload } from '../src/server/applications.js';
 import { getPool } from './_lib/db.js';
-import { consumeRateLimit, getClientIp, hashClientIdentifier, readPositiveIntEnv } from './_lib/http.js';
+import { consumeRateLimit, describeError, getClientIp, hashClientIdentifier, readPositiveIntEnv } from './_lib/http.js';
 import type { ApiRequest, ApiResponse } from './_lib/http.js';
 
 // Schema: db/migrations/003_applications.sql + 004 + 005 + 006 (apply before serving traffic).
@@ -135,14 +135,15 @@ const parseIntParam = (raw: string | string[] | undefined, fallback: number, max
 };
 
 async function handlePost(req: ApiRequest, res: ApiResponse) {
-  const clientIp = getClientIp(req);
-  if (!(await consumeRateLimit('applications', clientIp, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
-    return res.status(429).json({ message: 'Zu viele Bewerbungen. Bitte versuche es später erneut.' });
-  }
-
+  // Erst validieren (ohne DB-Zugriff), dann zählen: ungültige Eingaben bekommen immer eine 400.
   const validation = validateApplicationPayload(req.body);
   if (!validation.success) {
     return res.status(400).json({ message: 'Validierung fehlgeschlagen.', errors: validation.errors });
+  }
+
+  const clientIp = getClientIp(req);
+  if (!(await consumeRateLimit('applications', clientIp, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
+    return res.status(429).json({ message: 'Zu viele Bewerbungen. Bitte versuche es später erneut.' });
   }
 
   const created = await createApplication(validation.data, clientIp);
@@ -185,8 +186,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (req.method === 'GET') return await handleGet(req, res);
   } catch (error) {
     // Log only technical details, never applicant data or credentials.
-    const code = (error as { code?: string } | null)?.code;
-    console.error('applications api error', { method: req.method, code });
+    console.error('applications api error', { method: req.method, ...describeError(error) });
     return res.status(500).json({ message: 'Interner Serverfehler. Bitte versuche es später erneut.' });
   }
 

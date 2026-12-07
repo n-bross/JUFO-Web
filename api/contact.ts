@@ -1,6 +1,6 @@
 import { contactFieldLimits, findContactLengthError } from '../src/lib/contact-policy.js';
 import { getPool } from './_lib/db.js';
-import { consumeRateLimit, getClientIp, readPositiveIntEnv } from './_lib/http.js';
+import { consumeRateLimit, describeError, getClientIp, readPositiveIntEnv } from './_lib/http.js';
 import type { ApiRequest, ApiResponse } from './_lib/http.js';
 
 // Schema: db/migrations/002_contact_requests.sql + 005_rate_limits.sql (apply before serving traffic).
@@ -126,7 +126,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       [name, email, subject, message],
     );
   } catch (error) {
-    console.error('contact api error', { code: (error as { code?: string } | null)?.code });
+    console.error('contact api error', describeError(error));
     res.status(500).json({ error: 'Interner Fehler beim Speichern der Anfrage.' });
     return;
   }

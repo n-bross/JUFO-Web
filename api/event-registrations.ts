@@ -1,5 +1,6 @@
 import { getPool } from './_lib/db.js';
 import type { ApiRequest, ApiResponse } from './_lib/http.js';
+import { describeError } from './_lib/http.js';
 import type { EventAvailability } from '../src/data/events.js';
 
 // Schema: db/migrations/000_events.sql + 001_event_registrations.sql.
@@ -132,7 +133,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (code === '23505') {
       return res.status(409).json({ message: 'Du bist für dieses Event mit dieser E-Mail bereits angemeldet.' });
     }
-    console.error('event-registrations api error', { method: req.method, code });
+    console.error('event-registrations api error', { method: req.method, ...describeError(error) });
     return res.status(500).json({ message: 'Interner Serverfehler bei der Anmeldung.' });
   }
 
