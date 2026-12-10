@@ -1,0 +1,26 @@
+# Nach jeder Änderung an main wird main zurück in dev gemergt.
+# So enthält dev immer alles, was in Produktion ist, und der nächste PR dev → main bleibt konfliktfrei.
+# Bei einem Konflikt schlägt der Job fehl (Mail von GitHub); dann lokal: git switch dev && git pull origin main
+name: dev nachziehen
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+      - name: main in dev mergen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --no-edit origin/main
+          git push origin dev
