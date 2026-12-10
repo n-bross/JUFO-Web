@@ -1,0 +1,46 @@
+# Automatische Prüfung (CI = Continuous Integration).
+# Läuft bei jedem Push auf dev und bei jedem Pull Request nach main.
+# main ist geschützt: ein Pull Request lässt sich erst mergen, wenn der Job "test" grün ist.
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [main, dev]
+
+# Ein neuer Push bricht den alten, noch laufenden Lauf desselben Branches ab.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Lint (Code-Stil und typische Fehler)
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Rechtstexte ohne Platzhalter
+        run: npm run check:legal
+
+      - name: Build (TypeScript + Vite)
+        run: npm run build

@@ -100,6 +100,19 @@ npm test        # Vitest
 
 ---
 
+## 🌿 Branches: dev → main
+
+- `dev` ist der Arbeitsbranch. Hier wird direkt gepusht. Jeder Push startet die CI (`.github/workflows/ci.yml`: Lint, Tests, Rechtstexte, Build) und Vercel baut eine Preview-Seite zum Ausprobieren.
+- `main` ist die Produktion (jufo-web.vercel.app). Direktes Pushen ist gesperrt. Änderungen kommen nur per Pull Request `dev → main`, und der lässt sich erst mergen, wenn der Check `test` grün ist. Merge-Methode: „Create a merge commit“.
+
+```bash
+git switch dev && git pull
+# ... ändern, lokal prüfen: npm run lint && npm test && npm run build
+git push                                   # CI + Preview
+gh pr create --base main --head dev --fill # wenn dev gut ist
+gh pr merge --merge --auto                 # mergt automatisch, sobald die CI grün ist
+```
+
 ## 🔒 Sicherheit & Datenschutz
 
 - **Authentifizierung:** Der Abruf gespeicherter Bewerbungen (`GET /api/applications`) ist durch ein Bearer-Token (`ADMIN_API_TOKEN`) mit konstant-zeitlichem Vergleich (`crypto.timingSafeEqual`) geschützt.
